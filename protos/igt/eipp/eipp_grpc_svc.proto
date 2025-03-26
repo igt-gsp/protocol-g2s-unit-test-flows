@@ -1,0 +1,53 @@
+
+syntax = "proto3";
+
+import "igt/core/status.proto";
+import "google/protobuf/empty.proto";
+import "igt/eipp/configuration.proto";
+
+package igt.eipp;
+
+/**
+ * Service allows eIPP communications
+ */
+service eIPPService
+{	
+    rpc GetEippSettings(google.protobuf.Empty) returns (GetEippSettingsReply) {}
+    rpc SetEippSettings(SetEippSettingsRequest) returns (SetEippSettingsReply) {}
+    rpc SetAllowedGames(SetAllowedGamesRequest) returns (SetAllowedGamesReply) {}
+}
+
+message EippSettings {
+	int32 port = 1;
+	string adapter = 2;
+	bool use_ssl = 3;
+	bool enabled = 4;
+}
+
+message EippGameCombo {
+	string theme_id = 1;
+	string paytable_id = 2;
+	int32 denomination_cents = 3;
+}
+
+message GetEippSettingsReply {
+	igt.core.status status = 1;
+	EippSettings eipp_settings = 2;
+} 
+
+message SetEippSettingsRequest {
+	EippSettings eipp_settings = 1;
+}
+
+message SetEippSettingsReply {
+	igt.core.status status = 1;
+}
+
+message SetAllowedGamesRequest {
+	igt.eipp.config.v1.GroupIdentifier group_id = 1;
+	repeated EippGameCombo allowed_games = 2;
+};
+
+message SetAllowedGamesReply {
+	igt.core.status status = 1;
+};

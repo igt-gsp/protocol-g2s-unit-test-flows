@@ -1,0 +1,59 @@
+
+syntax = "proto3";
+
+//option java_multiple_files = true;
+//option java_package = "io.grpc.examples.helloworld";
+//option java_outer_classname = "HelloWorldProto";
+//option objc_class_prefix = "HLW";
+
+package igt.core;
+
+message WatchLogsRequest{
+   string log_filter = 1;
+}
+
+message LogEntries {
+	// Level of the captured log
+	enum LogLevel {
+		LOG_DEBUG          = 0; // Debugging information
+		LOG_INFO           = 1; // Informational
+		LOG_MSG            = 2; // Message type log, usually to capture a sent or recived message
+		LOG_MULTICAST_MSG  = 3; // Multicast Type message level log
+		LOG_EVENT          = 4; // Used when a certain event occured
+		LOG_WARNING        = 5; // Warning information
+		LOG_ERROR          = 6; // Error information
+		LOG_CRITICAL_ERROR = 7; // Critical Information
+	}
+	// Single captured log entry
+	message LogEntry {
+		// Date and time in seconds from epoch
+		int32 dt_seconds = 1;
+		LogLevel lvl = 2;
+		// Source of the log entry generation. Using a dotted notation. Example root.submode.specific_compoenet
+		string src = 4;
+		// Short text entry for this log entry
+		string txt = 5;
+		// Contains a more verbose description of the entry. 
+		string verbose = 6;
+		// Date time added millisecond within the dt_seconds
+		int32 dt_milli = 7;
+		// Thread thread identifier that generated the log entry
+		string thread = 8;
+	}
+
+	// collection of log entry
+	repeated LogEntry log_entries = 2;	
+}
+
+message LogResponse{	
+}
+
+/**
+ * This service API allows another service to watch log produced by the service supporting 
+ * this API. Wihtin the MicroController system a service may find services that support
+ * remote Logging service by querying the ServiceDiscovery using the ServiceDiscovery API. 
+ */
+service Logging {
+	// Starts a client stream for sending capture LogEntries
+	rpc WatchLogs (WatchLogsRequest) returns (stream LogEntries){}
+}

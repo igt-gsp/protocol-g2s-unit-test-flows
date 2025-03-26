@@ -1,0 +1,169 @@
+syntax = "proto3";
+
+import "google/protobuf/any.proto";
+
+package igt.eipp.common.v1;
+
+message MessageContext {   
+    // Use device MAC address or IGT+ + MAC Address IGT_00012965EF26  
+	// String Length 12 - 32  IGT_00012965EF26
+    string client_id = 1;                       
+
+    // ISO 8601 time format where time is expressed as local time 
+    // and the hours ahead or behind of UTC are expressed as +hh:mm or -hh:mm
+    // Example: 2020-11-05T08:15:30.000-05:00 corresponds to November 5, 2020, 8:15:30 am, US Eastern Standard Time.
+    // Please note that messages support time to millisecond precision
+    
+    // message_time_sent should be populated as the message is sent.  Message_time_sent should be populated anew for requests and responses and not
+    // echoed back.
+	//  Max string length 32
+    string message_time_sent = 2;               
+
+    int32 correlation_id = 3;
+}
+
+message Status
+{
+    bool success = 1;
+    google.protobuf.Any details = 2;
+}// Details associated with an EGM cabinet.
+message CabinetDetails {
+
+    // The serial number.
+	// String Length 6 - 32
+    string serial_number = 1;                               
+
+    // The house number that has been assigned to the machine.
+	// Max String length 8
+    string house_number = 2;                                
+
+    // A string containing the cabinet model that the client is running on.
+	// The value to use is controlled by Product management.  The list below 
+    // provides good examples of how cabinet model has been expressed. 
+	
+    // PMO-Table Load - Trimline AVPSLANT
+    // PMO-Table Load - Trimline GMLD
+    // PMO-Table Load - Trimline SMLD
+    // PMO-Table Load - Trimline AVP	
+    // Slant Video
+    // SMLD
+    // Trim Line
+    // Universal Slant LCD
+    // Universal Slant MLD
+	 //Max String Length 50
+    string cabinet_model = 3;                                        
+
+    // The product line describes the platform that this client is running on.
+    // Use the numeric values below to populate product_line appropriately
+    // AVP = 48
+    // ASCENT = 64
+    // SGF = 80    
+    // If a new product line number is required, talk to the LGS team and they
+    // will create a new number and add it to this list.
+    int32 product_line = 4; 
+
+    // A string containing the floor location of the machine.
+	// Max String length 16
+    string floor_location = 5;                              
+}
+
+// Type of controller associated group (aka WAP link Id)
+enum GroupType {
+    eANY = 0;
+    eWAP = 1;
+    eSITE = 2;
+    eBANK = 3;
+    eSPC = 4;
+}
+
+// A game is an application which can be linked to one or more prizes. Its operation is governed by
+// a math model contained within the game. This identifier uniquely identifies an enabled game
+// on the client.
+message Game {
+    // The G2S theme identifier for the game. (e.g. Game020001M3QQ01, SAP ID is M3Q)
+	// String Length 2 - 200
+    string theme_id = 1;                                     
+
+    // The paytable identifier for the game.
+	// Max String Length - 12
+    string paytable_id = 2;     
+
+    int32 denomination_cents = 3;
+}
+
+// The specification for a game.  Theme + GameID + Denom
+message GameSpecification {
+    // The name of the theme for this game - source is the Game Package - example "Majestic Stallion"
+	// String Length 2 - 128
+    string theme_name = 1;                                  
+
+    // The max theoretical payback percentage for max bet, including the progressive.  (99.1234%)
+	// percentage w/ 4 digits right of the decimal 
+    int32 max_payback_percentage = 2;   
+ 
+    int32 min_payback_percentage_without_progressive = 3;
+
+    int32 max_bet_cents = 4;
+
+    // The game to be linked.
+    Game game = 5; 
+}
+
+// The meaning ascribed to the associated game play meter.
+// Game play meters are tracked per (theme, paytable, denomination) combination.
+// GAMESPLAYED and AMOUNT_WAGERED cannot conflict with other enums so prefaced with GP_
+enum GamePlayMeterSemantic {
+    GP_GAMES_PLAYED_COUNT = 0;
+    GP_WON_AMOUNT = 1;
+    GP_WAGERED_AMOUNT = 2;
+}
+
+// A set of game meters. Meter values are for the indicated (theme, paytable, denomination) combination.
+message GameMeters {
+    // The game that these meters are associated with.
+    Game game = 1;
+
+    // A map from meter semantics to meter values. Use the integer constant representation of a GamePlayMeterSemantic as the key. 
+    map<int32, int64> meter_values = 2;
+}
+
+enum BasicEventType {
+    // An Associated game is not playable. See the description for more information.
+    GAME_NOT_PLAYABLE = 0;
+
+    // An associated game that was not playable, has been restored to a playable state.
+    GAME_RESTORED_TO_NORMAL = 1;
+
+    // Sent when is EGM out of service.
+    EGM_OUT_OF_SERVICE = 2;
+	
+	// Sent when an out of service EGM is back in service.
+    EGM_SERVICE_RESTORED = 3;
+	
+	// Do not use, Acts as a reserve for basic event ids
+	MAX_BASE_EVENT_CNT = 99;
+}
+
+message PublishEventRequest { 
+	// Unique event Id for this event, to be echoed back in the response
+    int64 event_id = 1;
+
+     // ISO 8601 time format where time is expressed as local time 
+     // and the hours ahead or behind of UTC are expressed as +hh:mm or -hh:mm
+     // Example: 2020-11-05T08:15:30.000-05:00 corresponds to November 5, 2020, 8:15:30 am, US Eastern Standard Time.
+     // Please note that messages support time to millisecond precision
+	 // Max string length 32
+    string timestamp = 2;                                  
+    
+	// Id of the event, using int32 to allow for customized events in specific service.
+	// Some common standard events are defined in BasicEventType enumerations. Specific services
+	// must used event ids outside these event id ranges.
+    int32 event_type = 3;
+    
+	// String  length 1 - 200
+    string description = 4;                             
+}
+
+message PublishEventResponse {
+    int64 event_id = 1;
+}

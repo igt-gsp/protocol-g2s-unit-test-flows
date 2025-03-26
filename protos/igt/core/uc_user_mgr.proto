@@ -1,0 +1,76 @@
+
+syntax = "proto3";
+
+import "igt/core/status.proto";
+import "google/protobuf/timestamp.proto";
+import "google/protobuf/empty.proto";
+import "igt/core/uc_user.proto";
+
+package igt.core;
+
+/**
+ * Service allows UC user management
+ */
+service UCUserMgrSvc {	
+
+
+		rpc CreateUser( CreateUserRequest) returns (CreateUserReply) {}
+
+		rpc UpdateUser( UpdateUserRequest) returns (UpdateUserReply) {}
+	
+		rpc DeleteUser(DeleteUserRequest) returns (DeleteUserReply) {}
+	
+	
+	
+/**
+		rpc List<UCApplication> GetAppsByUserId(int64 userId);
+
+		rpc List<string> GetAppGuidsByUserId(int64 userId);
+
+		rpc void UpdateUserAccess(UserEntity currentUser, int64 userIdToSet, List<string> guids) returns (google.protobuf.Empty) {}
+
+ */
+	
+}
+
+message CreateUserRequest{
+	int64 currentUserId = 1;
+	UserEntity userid = 2;
+}
+
+message CreateUserReply {
+
+	igt.core.status status = 1;
+	UserEntity user = 2;
+}
+
+
+
+message UpdateUserRequest{
+	int64 currentUserId = 1;
+	UserEntity userToUpdate	= 2;
+}
+
+message UpdateUserReply {
+
+	igt.core.status status = 1;
+	UserEntity user = 2;
+}
+
+
+message DeleteUserRequest{
+	int64 currentUserId = 1;
+	int64 userid = 2;
+}
+
+message DeleteUserReply{
+	igt.core.status status = 1;
+}
+
+
+
+
+
+
+
+

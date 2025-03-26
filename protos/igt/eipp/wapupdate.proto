@@ -1,0 +1,163 @@
+// -----------------------------------------------------------------------
+// <copyright file = "wapupdate.proto" company = "IGT">
+//     Copyright (c) 2021 IGT.  All rights reserved.
+// </copyright>
+// -----------------------------------------------------------------------
+
+// # Overview
+//
+// The WAP Update service allows clients to create subscriptions to prize values. 
+
+// Prizes are grouped together with a group identifier. Each group contains a set of levels, and each level has an amount associated with it.
+// Subscriptions are made on a per-group basis, and remain in effect until cancelled.
+
+syntax = "proto3";
+
+package igt.eipp.wapupdate.v1;
+
+// Messages
+
+// The Host should include the client type of EGM or SIGN and the targeted id of the device in the message.  The client should include a client type of 
+// EGM and its EGM as the client_id.
+enum ClientType {
+    EGM = 0;
+    SIGN = 1;
+}
+
+message MessageContext {
+    // ONe of sign or egm
+    ClientType client_type = 1;
+    
+    // Use device MAC address or IGT+ + MAC Address IGT_00012965EF26  
+    string client_id = 2;  // String Length 12 - 32  IGT_00012965EF26
+
+    // ISO 8601 time format where time is expressed as local time 
+    // and the hours ahead or behind of UTC are expressed as +hh:mm or -hh:mm
+    // Example: 2020-11-05T08:15:30.000-05:00 corresponds to November 5, 2020, 8:15:30 am, US Eastern Standard Time.
+    // Please note that messages support time to millisecond precision
+
+    // message_time_sent should be populated as the message is sent.  Message_time_sent should be populated anew for requests and responses and not
+    // echod back.  
+    string message_time_sent = 3;  //  Max string length 32
+}
+
+// Device details
+message DeviceDetails {  
+    string model_info = 1;    // Max String Length 64 + "IGT ShuttleSign V2.13", "Spielo Nuc vA", "IGT-EGM Ascent SN12345"                      
+}
+    
+message eIppProtocol{
+    oneof wap_update {
+        NotificationEnvelope notification = 1;
+        RequestEnvelope request = 2;
+        ResponseEnvelope response = 3;
+    }
+}
+
+// Notifications get not response
+message NotificationEnvelope {
+    MessageContext message_context = 1;
+
+    oneof notification_oneof {
+        PrizeUpdateMessage prize_update_message = 2;
+        PlayerAwarenessMessage player_awareness_message = 3;
+    }
+}
+
+message RequestEnvelope {
+    MessageContext message_context = 1;
+
+    // correlation id for request response pairs
+    int32 correlation_id = 2;
+
+    oneof request_oneof {
+        ConnectRequest connect_request = 3;
+        PrizeSubscriptionRequest prize_subscription_request = 4;
+        PrizeUnSubscriptionRequest prize_unsubscription_request = 5;
+    }
+}
+
+enum ErrorCode {
+    ERROR_CODE_SUCCESS = 0;
+    INVALID_WAP_LINK_ID = 1;
+    // TODO: define standard error codes.
+}
+
+message Result {
+    // An Error Code 0 = success and description must be an empty string
+    // An Error Code 1 = Invalid WAP link ID and the description must contain all invalid Link IDs.
+    ErrorCode error_code = 1;
+    string description = 2;
+}
+
+message ResponseEnvelope {
+    MessageContext message_context = 1;
+
+    // correlation id for request response pairs
+    int32 correlation_id = 2;
+
+    Result result = 3;
+
+    oneof response_oneof {
+        ConnectResponse connect_response = 4;
+        PrizeSubscriptionResponse prize_subscription_response = 5;
+        PrizeUnSubscriptionResponse prize_unsubscription_response = 6;
+    }
+}
+
+message ConnectRequest {
+    DeviceDetails device_details = 1;
+}
+
+message ConnectResponse {
+}
+
+message ProgressiveGroupsSubscription {
+    // If an EGM, this is the wap_link_id provided in the controller protocol's ConnectResponse message.
+    // If a Sign, this will have to be manually entered as part of the sign's configuration.
+
+    // The WAP Link ID [1-7 characters] may be one of the following formats (listed in order of preference):
+    // o WAP System ID as string.  1-3 numeric characters.
+    //   E.g., "0" for Megabucks, "13" for Wheel of Fortune $0.25, "41" for Five Play Poker - $0.05.
+    // o WAP Jurisdiction-System Abbreviation.  4-7 alphanumeric characters, all uppercase.
+    //   E.g., "NV-MB" for Nevada Megabucks, "NA-WFQ"" for Native American Wheel of Fortune $0.25, "MS-5PN" for Mississippi Five Play Poker - $0.05.
+    string wap_link_id = 1;
+
+    // If set, the levels to subscribe to. Leave this unset to subscribe to all levels. Levels is a 1 based index and not a 0 based index
+    repeated int32 levels = 2;
+}
+message PrizeSubscriptionRequest {
+    repeated ProgressiveGroupsSubscription prog_group_subscriptions = 1;
+}
+
+message PrizeSubscriptionResponse {
+}
+
+// The message is only available with V2
+message PrizeUnSubscriptionRequest {
+	// When empty, wild card for unregiester all
+    repeated ProgressiveGroupsSubscription prog_group_subscriptions = 1;  
+}
+ 
+message PrizeUnSubscriptionResponse {
+}
+
+message PrizeUpdateMessage {
+    repeated ProgressivePrizeUpdate prize_updates = 1;
+}
+
+message ProgressivePrizeUpdate {   
+    // The WAP Link the amounts are associated with.
+    string wap_link_id = 1;
+
+    // A map from level to the amount for that level. These are system levels. The client is reponsible for mapping them to its preferred representation.
+    // while the map itself is zero based the level is a 1 based index and not 0 based
+    map<int32, int64> level_amounts = 2; 
+    
+    // In game giveaway remaining quantity
+    int32 igg_remaining_quantity = 3; 
+}
+
+message PlayerAwarenessMessage { 
+    bytes blob = 1;   /// limit to 120 bytes
+}

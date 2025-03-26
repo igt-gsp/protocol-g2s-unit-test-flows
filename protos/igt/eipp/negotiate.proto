@@ -1,0 +1,98 @@
+// -----------------------------------------------------------------------
+// <copyright file = "negotiate.proto" company = "IGT">
+//     Copyright (c) 2021 IGT.  All rights reserved.
+// </copyright>
+// -----------------------------------------------------------------------
+
+ // # Overview
+ //
+ //  The WAP Negotiate service allows clinet to connect, tell the server which protocols they support, then get directed to the URLs for the Controller and Update services
+ //  Only the major version of the protcol needs to be checked.  The rule should be to negotiate to the latest protocol supported by both entities.
+ //  Not supported are separate protocol versions for Update and Controller. 
+ //
+ //  Service API URL: wss://Server:443/eIPP/v1/Negotiate (Note that the URLs are not case sensitive)
+
+syntax = "proto3";
+
+
+package igt.eipp.negotiate.v1;
+
+	enum ClientType {
+		EGM = 0;
+		SIGN = 1;
+	}
+
+	// Enum defining the supported services
+	enum ServicesEnum {
+		WAP_CONTROLLER_SERVICE = 0;
+		WAP_UPDATE_SERVICE = 1;
+		LOCAL_CONTROLLER_SERVICE = 2; // For Bank Level Progressives (DEPRECATED use WAP_CONTROLLER_SERVICE)
+		LOCAL_UPDATE_SERVICE = 3; // For Bank Level Progressives (DEPRECATED use WAP_UPDATE_SERVICE)
+		LOCAL_CONFIG_SERVICE = 4; // For EGMs to send local Progressive schema file to UC (Host) (DEPRECATED use CONFIG_SERVICE)
+		CONFIG_SERVICE = 5; // Used by Clients to register progressive groups (used for local progressives initially)
+		MYSTERY_SERVICE = 6;
+	}
+
+	// We only need the major version of the protocol.  Minor version changes must not be breaking
+    
+	enum ProtocolVersion {
+	    V0 = 0;
+		V1 = 1;
+		V2 = 2;
+	}
+
+	message NegotiateEnvelope {
+		ClientType client_type = 1;
+		string client_id = 2;           // String Length 12 - 32  IGT_00012965EF26 
+
+		// ISO 8601 time format where time is expressed as local time 
+		// and the hours ahead or behind of UTC are expressed as +hh:mm or -hh:mm
+		// Example: 2020-11-05T08:15:30.000-05:00 corresponds to November 5, 2020, 8:15:30 am, US Eastern Standard Time.
+		// Please note that messages support time to millisecond precision
+
+	    // message_time_sent should be populated as the message is sent.  Message_time_sent should be populated anew for requests and responses and not
+        // echod back.
+
+		string message_time_sent = 3;	
+
+		oneof message_oneof {
+			NegotiateRequest request = 4;
+			NegotiateResponse response = 5;
+		}
+	}
+
+	message SupportedProtocol {
+		ServicesEnum service = 1;
+		ProtocolVersion version = 2;
+	}
+
+	
+	// The comments below used to be an enum but now comments are used to defined "message Result" defined below. 
+	// The errorCode in the result is an int32.  This allows additions to the ErrorCodes without versioning the 
+	// protocol.
+	/*	ERROR_CODE_SUCCESS = 0;
+		ERROR_CODE_PROTOCOL_NOT_SUPPORTED = 1;
+		ERROR_CODE_UNABLE_TO_PARSE_MESSAGE = 2;
+		ERROR_CODE_GENERAL_ERROR = 3;
+	*/
+	message Result {
+		// An Error Code zero (0) = ERROR_CODE_SUCCESS and description must be an empty string
+		// Please return one (1) = ERROR_CODE_PROTOCOL_NOT_SUPPORTED for all unsupported protocols
+		int32 error_code = 1;
+		string description = 2;      // string length 1 - 200
+	}
+
+	message ServiceInfo {
+	    ServicesEnum service = 1;
+		ProtocolVersion version = 2;
+		string url = 3;
+	}
+	message NegotiateRequest {
+		repeated SupportedProtocol protocols = 1;
+	}
+
+	message NegotiateResponse {
+		Result result = 1;
+		// Protocol that was negotiated
+		repeated ServiceInfo services = 2;
+	}

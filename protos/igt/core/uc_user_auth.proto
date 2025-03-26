@@ -1,0 +1,119 @@
+
+syntax = "proto3";
+
+import "igt/core/status.proto";
+import "google/protobuf/timestamp.proto";
+import "google/protobuf/empty.proto";
+import "igt/core/uc_user.proto";
+
+package igt.core;
+
+
+/**
+ * Service allows UC user management
+ */
+service UCUserAuthSvc {	
+
+
+		rpc GetLoginSeed(GetLoginSeedRequest) returns (GetLoginSeedReply) {}
+
+		rpc CreateLoginSeed(CreateLoginSeedRequest) returns (CreateLoginSeedReply) {}
+		
+		rpc LogIn( LogInRequest) returns (LogInReply) {}
+	
+		rpc LogOut(google.protobuf.Empty) returns (google.protobuf.Empty) {}
+		
+		rpc IsUsingDefaultCredentials (google.protobuf.Empty) returns (IsUsingDefaultCredentialsReply) {}
+
+		rpc GetUserByID(GetUserByIDRequest) returns (GetUserByIDReply) {}
+	
+		rpc GetUserByName(GetUserByNameRequest) returns (GetUserByNameReply) {}
+
+		rpc GetAllUsers(google.protobuf.Empty) returns (GetAllUsersReply) {}
+ 
+        rpc GetNonAdminUsers(google.protobuf.Empty) returns (GetNonAdminUsersReply) {}
+
+		rpc GetLoggedInUser(google.protobuf.Empty)  returns (GetLoggedInUserReply) {}
+
+		rpc VerifyPassword(VerifyPasswordRequest) returns (VerifyPasswordReply) {}
+	
+	
+}
+
+
+message GetLoginSeedRequest {
+	string user_name = 1;
+}
+
+message GetLoginSeedReply {
+	igt.core.status status = 1;
+	Seed seed = 2;
+}
+
+message CreateLoginSeedRequest {
+	string user_name = 1;
+}
+
+
+message CreateLoginSeedReply {
+	igt.core.status status = 1;
+	Seed seed = 2;
+}
+
+
+message LogInRequest{
+	 Credentials credentials = 1;
+}
+
+message LogInReply{
+	igt.core.status status = 1;
+	UserEntity user_entity = 2;
+}
+
+message IsUsingDefaultCredentialsReply {
+	igt.core.status status = 1;
+	Result success = 2;
+}
+
+message GetUserByIDRequest{
+	int64 user_id = 1;
+}
+
+message GetUserByIDReply{
+	igt.core.status status = 1;
+	UserEntity user_entity = 2;
+}
+
+message GetUserByNameRequest {
+	string user_name = 1;
+}
+
+message GetUserByNameReply {
+	igt.core.status status = 1;
+	UserEntity user_entity = 2;
+}
+
+message GetAllUsersReply {
+	igt.core.status status = 1;
+	UserList userList = 2;
+}
+
+message GetNonAdminUsersReply {
+	igt.core.status status = 1;
+	UserList userList = 2;
+}
+
+message GetLoggedInUserReply {
+	igt.core.status status = 1;
+	UserEntity user_entity = 2;
+}
+
+message VerifyPasswordRequest {
+	Credentials credentials = 1;
+}
+
+message VerifyPasswordReply {
+	igt.core.status status = 1;
+	Result success = 2;
+}
+

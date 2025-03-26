@@ -1,0 +1,181 @@
+syntax = "proto3";
+
+import "igt/core/status.proto";
+
+package igt.core.ums;
+
+service UserManagementSvc{
+	rpc AddUser (AddUserRequest) returns (AddUserResponse){}
+	rpc DeleteUser (DeleteUserRequest) returns (DeleteUserResponse){}
+	rpc UpdateUser (UpdateUserRequest) returns (UpdateUserResponse){}
+	rpc ChangeUserPassword (ChangeUserPasswordRequest) returns (ChangeUserPasswordResponse){}
+	rpc GetUser (GetUserRequest) returns (GetUserResponse){}
+}
+
+service PermissionManagementSvc{
+	rpc AddRole (AddRoleRequest) returns (AddRoleResponse){}
+	rpc DeleteRole (DeleteRoleRequest) returns (DeleteRoleResponse){}
+	rpc UpdateRole (UpdateRoleRequest) returns (UpdateRoleResponse){}
+	rpc GetRole (GetRoleRequest) returns (GetRoleResponse){}
+	rpc AddPermission (AddPermissionRequest) returns (AddPermissionResponse){}
+	rpc DeletePermission (DeletePermissionRequest) returns (DeletePermissionResponse){}
+	rpc GetPermission (GetPermissionRequest) returns (GetPermissionResponse){}
+}
+
+service AuthenticationSvc{
+	rpc Authenticate (AuthenticateRequest) returns (AuthenticateResponse){}	
+	rpc GetAuthPermission(GetAuthPermissionRequest) returns (AuthPermissionsResponse){}
+	rpc GetActiveAuthTokens (GetActiveAuthTokensRequest) returns (GetActiveAuthTokensResponse){}
+}
+
+message UserDetails{
+	string first_name = 1;
+	string last_name = 2;
+	repeated string role_names = 3;
+}
+
+message AddUserRequest {
+	string id = 1;
+	UserDetails details = 2;
+	bytes password = 3;
+	bool requires_new_password = 4;
+}
+
+message AddUserResponse{
+	igt.core.status status = 1;
+}
+
+message DeleteUserRequest{
+	string id = 1;
+}
+
+message DeleteUserResponse{
+	igt.core.status status = 1;
+}
+
+message UpdateUserRequest{
+	string id = 1;
+	UserDetails details = 2;
+}
+
+message UpdateUserResponse{
+	igt.core.status status = 1;
+}
+
+message ChangeUserPasswordRequest{
+	string id = 1;
+	bytes password = 2;
+	bool requires_new_password = 3;
+}
+
+message ChangeUserPasswordResponse{
+	igt.core.status status = 1;	
+}
+
+message GetUserRequest{
+	string id = 1; // empty id returns all users
+}
+
+message GetUserResponse{
+	map<string, UserDetails> users = 1;
+}
+
+message PermissionDetails{
+	string id = 1;
+	string description = 2;
+}
+
+message RoleDetails{
+	string description = 1;
+	repeated PermissionDetails permissions = 2;
+}
+
+message AddRoleRequest {
+	string name = 1;
+	RoleDetails details = 2;
+}
+
+message AddRoleResponse{
+	igt.core.status status =1;
+}
+
+message DeleteRoleRequest{
+	string name = 1;
+}
+
+message DeleteRoleResponse{
+	igt.core.status status = 1;
+}
+
+message UpdateRoleRequest{
+	string name = 1;
+	RoleDetails details = 2;
+}
+
+message UpdateRoleResponse{
+	igt.core.status status = 1;
+}
+
+message GetRoleRequest{
+	string name = 1; // empty name returns all roles
+}
+
+message GetRoleResponse{
+	map<string, RoleDetails> roles = 1;
+}
+
+message AddPermissionRequest{
+	repeated PermissionDetails details = 1;
+}
+
+message AddPermissionResponse{
+	igt.core.status status = 1;
+}
+
+message DeletePermissionRequest{
+	string id = 1;
+}
+
+message DeletePermissionResponse{
+	igt.core.status status = 1;
+}
+
+message GetPermissionRequest{
+	string name = 1; // empty name returns all permission
+}
+
+message GetPermissionResponse{
+	repeated PermissionDetails details = 1;
+}
+
+message AuthenticateRequest{
+	string user_id = 1;
+	bytes password = 2;
+}
+
+// status details for the AuthenticationResponse when authentication is valid, 
+// but requires attention
+message AuthenticationDirective{
+	bool requires_new_password = 1;
+}
+
+message AuthenticateResponse{
+	igt.core.status status = 1;
+	string token = 2;
+}
+
+message GetAuthPermissionRequest{
+	string token = 1;
+}
+
+message AuthPermissionsResponse{
+	repeated PermissionDetails details = 1;
+}
+
+message GetActiveAuthTokensRequest{
+}
+
+message GetActiveAuthTokensResponse{
+	map<string, UserDetails> active_tokens = 1;
+}
+

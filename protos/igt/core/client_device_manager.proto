@@ -1,0 +1,101 @@
+syntax = "proto3";
+
+import "google/protobuf/timestamp.proto";
+import "igt/core/status.proto";
+
+package igt.core;
+
+// The service that an application uses to manipulate topics, and to send
+// messages to a topic.	
+service ClientDeviceManager {
+	rpc RegisterClientDeviceConnection(ClientDeviceRegistrationRequest) returns (ClientDeviceRegistrationResponse){}	
+	rpc UnregisterClientDeviceConnection(ClientDeviceUnregistrationRequest) returns (ClientDeviceUnregistrationResponse){}
+	rpc UpdateClientConnectionStatus(ClientConnectionStatusUpdateRequest) returns (ClientConnectionStatusUpdateResponse){}
+	rpc AddClientDeviceInfo(AddClientDeviceInfoRequest) returns (igt.core.status){}
+	rpc UpdateClientDeviceInfo(UpdateClientDeviceInfoRequest) returns (igt.core.status){}
+	rpc RemoveClientDeviceInfo(RemoveClientDeviceInfoRequest) returns (igt.core.status){}
+	
+	rpc GetClientDeviceInfo(ClientDeviceRequest) returns (ClientDeviceResponse){}
+		
+	rpc RemoveClientDevice(RemoveClientDeviceRequest) returns (igt.core.status){}
+}
+
+message ConnectionStatus {
+    string connection_id = 1;    
+    map<string, bool> host_disable_requests = 2;
+    map<string, bool> client_disable_conditions = 3;
+	
+};
+
+message ClientConnectionStatusUpdateRequest {
+	string client_id = 1;
+	ConnectionStatus connection_status = 2;	
+}
+
+message ClientConnectionStatusUpdateResponse {
+	igt.core.status status = 1;	
+}
+
+message ClientDeviceRegistrationRequest {
+	string client_id = 1;
+	ConnectionStatus connection_status = 2;
+	map<string, string> client_info = 3;
+}
+
+message ClientDeviceRegistrationResponse {
+	igt.core.status status = 1;	
+}
+
+message ClientDeviceUnregistrationRequest {
+	string client_id = 1;
+	string connection_id = 2;
+}
+
+message ClientDeviceUnregistrationResponse {
+	igt.core.status status = 1;	
+}
+
+message AddClientDeviceInfoRequest {
+	string client_id = 1;
+	map<string, string> client_info = 2;
+}
+
+message UpdateClientDeviceInfoRequest {
+	string client_id = 1;
+	map<string, string> client_info = 2;
+}
+
+message RemoveClientDeviceInfoRequest {
+	string client_id = 1;
+	map<string, string> client_info = 2;
+}
+
+message ClientDeviceRequest {
+    // Empty client_id returns data for all available clients
+    string client_id = 1;
+    // Empty info_key returns all available data
+    repeated string info_key = 2;    
+	// If include_info_details=false, info_key is ignored
+    bool include_info_details = 3;
+	// If include_connection_details=true, connection_ids[] is populated in the output
+    bool include_connection_details = 4;
+}
+
+message ClientDeviceResponse {
+    repeated ClientDeviceInfo client_device_info = 1;
+}
+ 
+message ClientDeviceInfo {
+    string client_id = 1;
+    map<string, string> info = 2;
+    repeated ConnectionStatus connection_status = 3;
+}
+
+message RemoveClientDeviceRequest {
+	string client_id = 1;
+}
+
+message EventInfo {
+	string client_id = 1;
+	string event = 2;
+}

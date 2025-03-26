@@ -1,0 +1,41 @@
+syntax = "proto3";
+
+import "igt/core/jobs.proto";
+import "igt/core/status.proto";
+import "google/protobuf/empty.proto";
+
+package igt.core;
+
+service ExportImport {	
+	rpc CreateExport(ExportRequest) returns (stream ExportDataChunk) {}
+	rpc Import(stream ExportDataChunk) returns (igt.core.JobStatus) {}
+}
+
+service TestImport {
+	rpc BeginImport (google.protobuf.Empty) returns (google.protobuf.Empty) {}
+	rpc EndImport (google.protobuf.Empty) returns (google.protobuf.Empty) {}
+}
+
+message ExportRequest {
+	string export_id = 1;
+}
+
+message ExportHeader {
+	string export_id = 1;
+	string from_svc = 2;
+	string svc_version = 3;
+	string export_format_version = 4;
+}
+
+message ExportDataChunk {
+	ExportHeader header = 1;
+	uint32 segment = 2; // segment sequence number, starting from 1, to total_segment_count
+	uint32 total_segment_count = 3;
+	bytes chunk = 4;
+}
+
+// Response set to this result when the Import job completes
+message ImportResult {
+	ExportHeader header = 1;
+	igt.core.status status = 2;
+}

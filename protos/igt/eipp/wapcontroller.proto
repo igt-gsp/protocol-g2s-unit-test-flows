@@ -1,0 +1,730 @@
+﻿// -----------------------------------------------------------------------
+// <copyright file = "wapcontroller.proto" company = "IGT">
+//     Copyright (c) 2021 IGT.  All rights reserved.
+// </copyright>
+// -----------------------------------------------------------------------
+
+ // # Overview
+ //
+ //  The WAP Controller service manages links to wide area progressive prize pools.
+ //
+ 
+syntax = "proto3";
+
+package igt.eipp.wapcontroller.v1; 
+
+import "igt/eipp/common.proto";
+import "google/protobuf/any.proto";
+
+// Timeout values: specify in documentation, default message timeout (30 seconds). prize hit ack timeout (30 minutes).
+// Offline mode triggered by: 
+// 1. exception on any stream, then failed to reconnect
+// 2. default message timeout
+// 3. prize hit ack timeout
+
+// # Messages
+//
+
+message eIppProtocol {
+    oneof wap_controller {
+        HostRequestEnvelope host_request = 1 ;
+        HostResponseEnvelope host_response = 2 ;
+        ClientRequestEnvelope client_request = 3 ;
+        ClientResponseEnvelope client_response = 4 ;
+    }
+}
+
+message HostRequestEnvelope {
+    MessageContext message_context = 1;
+    oneof request_oneof {
+        HostCloseRequest close_request = 2;
+        ReleaseFromHandpayHoldRequest release_from_handpay_hold_request = 3;
+        GetComponentsRequest get_components_request = 4;
+        ValidateComponentsRequest validate_components_request = 5;
+        SetMachineStateRequest set_machine_state_request = 6;
+        CabinetMetersRequest cabinet_meters_request = 7;
+    }
+}
+
+message ClientRequestEnvelope {
+    MessageContext  message_context = 1;
+    oneof request_oneof {
+        ConnectRequest connect_request = 2;
+        ClientCloseRequest close_request = 3;
+        GamePlayMetersRequest game_play_meters_request = 4;
+        ProgressivePrizeHitRequest prize_hit_request = 5;
+        ComponentsValidatedRequest components_validated_request = 6;
+        PublishEventRequest publish_event_request = 7;
+        HandpayRequest handpay_request = 8;
+    }
+}
+
+message HostResponseEnvelope {
+    MessageContext  message_context = 1;
+    // When EGM receives an error code that cannot be handled, EGM is expected to keep retrying ConnectionRequest until successful. 
+    Result result = 2;
+    oneof response_oneof {
+        ConnectResponse connect_response = 3;
+        GamePlayMetersResponse game_play_meters_response = 4;
+        ProgressivePrizeHitResponse prize_hit_response = 5;
+        ComponentsValidatedResponse components_validated_response = 6;
+        PublishEventResponse publish_event_response = 7;
+        HandpayResponse handpay_response = 8;
+    }
+}
+
+message ClientResponseEnvelope {
+    MessageContext  message_context = 1;
+    Result result = 2;
+    oneof response_oneof {
+        ReleaseFromHandpayHoldResponse release_from_handpay_hold_hold_response = 3;
+        GetComponentsResponse get_components_response = 4;
+        ValidateComponentsResponse validate_components_response = 5;
+        SetMachineStateResponse set_machine_state_response = 6;
+        CabinetMetersResponse cabinet_meters_response = 7;
+    }
+}
+
+message MessageContext {   
+    // Use device MAC address or IGT+ + MAC Address IGT_00012965EF26  
+    string client_id = 1;                       // String Length 12 - 32  IGT_00012965EF26
+
+    // ISO 8601 time format where time is expressed as local time 
+    // and the hours ahead or behind of UTC are expressed as +hh:mm or -hh:mm
+    // Example: 2020-11-05T08:15:30.000-05:00 corresponds to November 5, 2020, 8:15:30 am, US Eastern Standard Time.
+    // Please note that messages support time to millisecond precision
+    
+    // message_time_sent should be populated as the message is sent.  Message_time_sent should be populated anew for requests and responses and not
+    // echod back.
+    string message_time_sent = 2;               //  Max string length 32
+
+    int32 correlation_id = 3;
+}
+
+// The comments below used to be an enum but now comments are used to defined "message Result" defined below.  The errorCode in result
+// is a int32.  This allows additions to the ErrorCodes without versioning the protocol
+/*
+    ERROR_CODE_SUCCESS = 0;
+    // The reported serial number has one of the following errors
+    //  * Invalid format
+    //  * Less than the minimum required length
+    // Expected message:  "Serial number "<serial number>" is invalid"
+    INVALID_SERIAL_NUMBER = 9;
+        
+    // The reported house number has one of the following errors
+    // * Invalid format
+    //  * Less than the minimum required length
+    // Expected messages:
+    //     "House number "<house number>" is invalid"
+    //     "House Number "<house number>" does not contain Area and Bank"
+    INVALID_HOUSE_NUMBER = 10;
+        
+    // House number is identical to another client's house number
+    // Expected message:  "House number "<house number>" is duplicated at EGM with serial number: "<serial number>""
+    DUPLICATE_HOUSE_NUMBER = 11;
+        
+    // Serial number is identical to another client's serial number
+    // Expected message:  "Serial number "<serial number>" is duplicated at EGM with house number: "<house number>""
+    DUPLICATE_SERIAL_NUMBER = 12;
+        
+    // EGM ID is duplicate to another client’s EGM ID.
+    // Expected message: "EGM ID <EGM ID> is duplicated at EGM with serial number "<serial number>"."
+    DUPLICATE_CLIENT_ID = 20;
+        
+    // One or more of the reported progressive configuration(s) conflict with existing configurations.
+    // Expected message: "Conflict detected between reported and existing progressive configurations."
+    PROGRESSIVE_CONFIGURATION_CONFLICT = 21;
+        
+    // There were no enabled games in the connect request.
+    // Expected messages:
+    //    "No games enabled/attached to the EGM ID <EGM ID>"
+    //    "Floor Location "<floor location>" does not contain Area and Bank"
+    NO_ASSIGNED_GAMES = 22;
+
+    // Invalid IP Address
+    INVALID_IP_ADDRESS = 23;
+
+    // Returned when EGM sends a component type that is not defined in ComponentType enum
+    // Expected message: "The following program is not supported: {program.Name}.".
+    INVALID_PROGRAM_COMPONENT = 24;
+    
+    // Returned when the EGM is not allowed to play games. 
+    // EGM is expected to keep retrying ConnectionRequest until successful. 
+    // The requests can be at progressively larger intervals.
+    // Expected message: "EGM ID {egmConnection.EgmId} is in a disabled state.".
+    DISALLOWED_PLAY_STATE = 25;
+
+    // Generic error. It is critical that the associated text description provides details.
+    GENERIC = 9999;
+*/
+
+message Result {
+    // An Error Code zero = success and description must be an empty string 
+    int32 error_code = 1;
+
+    // Text description of the error - This field should always be populated on error, but can be omitted otherwise. 
+
+    string description = 2;                 // String length 1 - 200
+}
+
+// EGM State tracks the current status of the EGM at the time the EGMState is created.
+// If the messages containing the EGMState is persisted and delivered at a later time (retries, while offline, etc)
+// The EGMState must reflect the state at which the message was first built.
+message EGMState {
+    // Whether the EGM is currently in a locked state such as
+    // - Locked for handpay
+    // - Locked into operator menues
+    // - Locked by any external host (i.e. g2s, sas, eipp)
+    bool unplayable_by_lock = 1;
+    // Whether the EGM is currently in a non playable state do to some
+    // malfunction, which includes, but not limited to
+    // - Peripheral malfunction rendering EGM unplayable
+    // - No game currently playable on EGM
+    // - Software Malfunctions
+    bool unplayable_by_malfunction = 2;
+    // optional description for why the EGM is disabled. This can be a more descriptive
+    // description, i.e. main door open
+    string unplayable_description = 3;
+    // Whether the EGM communication with this eIPP server was offline at the 
+    // time this message was captured
+    // DEFINE OFFLINE - 24hr
+    bool unplayable_comms_disabled = 4;
+}
+
+// A request to register the client with the host system.
+message ConnectRequest {
+
+    // Details associated with the cabinet that the client is running on.
+    CabinetDetails cabinet_details = 1;
+
+    // The collection of enabled linked games on the cabinet.
+    repeated GameSpecification game_specifications = 2;
+
+    // The list of program components installed on the machine which may be validated.  
+    // Please NOTE: the EGM will only provide a list of components that are WAP related
+	repeated AvailableProgramComponent installed_program_components = 3;
+	
+	repeated igt.eipp.common.v1.GroupType group_types = 4;
+
+    EGMState current_egm_state = 5;
+}
+
+message ControllerEnabledFeatures{
+	// Whether or not the win capping flow is supported/enabled by the controller.
+	bool win_capping = 1;
+	// Whether or not the win level is supported/enabled by the controller.
+	bool win_level = 2;
+}
+
+// A response containing a session identifier to be used by the client in any subsequent communications.
+message ConnectResponse {
+
+     // The WAP Link configurations corresponding to the GameSpecifications provided in the ConnectRequest message.
+     repeated WapLinkConfig wap_link_configs = 1;
+
+    // The update frequency in seconds
+    // Range 5 - 60 seconds
+    int32 game_play_meter_update_frequency_seconds = 2;
+
+    // The meters that are required for game play reporting via GamePlayMeterRequest.
+    repeated GamePlayMeterSemantic required_game_play_meters = 3;
+        
+    // Client will send game meters for all enabled games when the field is true
+    // else only the current game meters are sent. This field is true only when the Client connects for the first time.
+    bool send_all_game_meters = 4;
+	
+	ControllerEnabledFeatures controller_features = 5;
+}
+
+// This request has no response.  - Change to a notification???
+message ClientCloseRequest {
+    
+        string message = 1;             //  string length 1-200
+}
+
+// A request from the host to close the connection. The client should immediately close the connection. 
+// This request has no response. Upon closing the connection the client may attempt to open a new connection.
+message HostCloseRequest {
+    // TODO: All of these status codes are from Falcon Bingo.  Some don't apply,
+    // and the values skip around due to skipping over retired codes.
+    enum ClosureStatusCode {
+       
+        // Close request not associated with an error.
+        NORMAL_CLOSURE = 0;
+        
+        // Either invalid format: known type but cannot deserialize message
+        // Or invalid type: unknown type_url
+        // Or message not valid in state: client sends a message other than ConnectRequest
+        // without first receiving a ConnectValidated.
+        // Expected messages:
+        //    "Failed deserializing message "<message type>""
+        //    "Unknown message "<message type>""
+        //    "Invalid message "<message type>" for current state"
+        PROTOCOL_ERROR = 1;
+    }
+
+    ClosureStatusCode code = 1;
+
+    // An extended description for the server's closure
+
+    string message = 2;                         // String length 1 - 200
+}
+
+// A request from client to host to submit the latest game play meter snapshot.
+// Game meters for affected games or current game will be sent for every configured seconds (in ConnectionResponse).
+message GamePlayMetersRequest {
+
+    // A snapshot of the required game play meters that the EGM sends every n seconds
+    repeated GameMeters game_play_meters = 1;
+}
+
+// A response from host to client to acknowledge a GamePlayMetersRequest.
+message GamePlayMetersResponse {
+}
+
+// A request containing information about one or more prize hits that occurred in the game.
+message ProgressivePrizeHitRequest {
+
+    // A key indicating which idempotent sequence this message is a part of.  The PrizeHitResponse and the ReleaseFromPrizeHitRequest and Response should all use
+    // the idempotency_key below.
+	int64 idempotency_key = 1;
+
+    // ISO 8601 time format where time is expressed as local time 
+    // and the hours ahead or behind of UTC are expressed as +hh:mm or -hh:mm
+    // Example: 2020-11-05T08:15:30.000-05:00 corresponds to November 5, 2020, 8:15:30 am, US Eastern Standard Time.
+    // Please note that messages support time to millisecond precision
+
+	string timestamp = 2;                                //  Max string length 32   
+    
+    // Game
+    Game game = 3;
+	
+	// One or more prize hits.
+	repeated ProgressivePrizeHit progressive_prize_hits = 4;
+}
+
+// A response to a PrizeHitRequest, acknowledging that it has been received.
+message ProgressivePrizeHitResponse {
+
+    // Idempotent_key from originating PrizeHit request.
+	int64 idempotency_key = 1;
+}
+
+// A request from the host which releases the client from a prize hit hold.
+message ReleaseFromProgressivePrizeHitHoldRequest {
+
+    // Idemppotent_key from originating PrizeHit request.
+    int64 idempotency_key = 1;
+}
+
+// A request from the host to get the client's program components.
+message GetComponentsRequest {
+}
+
+// A response to a GetComponentsRequest
+message GetComponentsResponse {
+	// The list of program components installed on the machine which may be validated.  
+    // Please NOTE: the EGM will only provide a list of components that are WAP related
+	repeated AvailableProgramComponent installed_program_components = 2;
+}
+
+// A request from the host for the client to validate a set of program components.
+message ValidateComponentsRequest {
+    // A key indicating which idempotent sequence this message is a part of.
+    int64 idempotency_key = 1;
+
+    // The program components to validate.
+	repeated ProgramComponent components = 2;
+}
+
+// A response to a ValidateComponentsRequest. This is returned immediately with a status pending = true
+message ValidateComponentsResponse {
+    // idempotency_key from the originating ValidateComponentsRequest
+    int64 idempotency_key = 1;
+}
+
+// Once components have been validated the request is returned with the data
+message ComponentsValidatedRequest {
+    // idempotency_key from the originating ValidateComponentsRequest
+    int64 idempotency_key = 1;
+
+	// The list of validated components.
+	repeated ValidatedComponent validated_components = 2;
+}
+
+// Server response to the ComponentsValidatedRequest
+message ComponentsValidatedResponse {
+    // idempotency_key from the originating ValidateComponentsRequest
+    int64 idempotency_key = 1;
+}
+
+// A request from the host to set the machine state of a connected client.
+message SetMachineStateRequest {
+
+    // The machine state to set for the client.
+	MachineState machine_state = 1;
+
+    // If machine state is disallow game play, the reason must be specified in the description.
+
+	string description = 2;                                      //  String length 2 - 200
+}
+
+// A response from the client indicating that the machine state has been set.
+message SetMachineStateResponse {
+
+    // The state that the machine has been set to.
+    MachineState machine_state = 1;
+}
+
+enum EventType {
+
+    // A door on the EGM has been opened.
+    // Includes the EGMState as associated_data
+    DOOR_OPEN = 0; // description contains which door
+
+    // A door on the EGM has been closed.
+    // Includes the EGMState as associated_data
+    DOOR_CLOSED = 1; // description contains which door (must match DOOR_OPEN description)
+
+    // A generic event. See the description field for details.
+    // Includes the EGMState as associated_data
+    GENERIC = 2;
+
+    // The game is not playable. See the description for more information.
+    // Includes the EGMState as associated_data
+    GAME_NOT_PLAYABLE = 3;
+
+    // The game was not playable, but has been restored to a playable state.
+    // Includes the EGMState as associated_data
+    GAME_RESTORED_TO_NORMAL = 4;
+
+    // For non-handpays
+	// associated_data set to ProgressivePrizeHitRequest
+    PRIZE_HIT = 5; // description contains PrizeIdentifier
+
+    // For near hits (e.g. symbols match, but not max bet)
+    PRIZE_NEAR_HIT = 6;
+
+    // Sent when operator puts the EGM out of service.
+    // Includes the EGMState as associated_data
+    GAME_OUT_OF_SERVICE = 7;
+
+    // For handpays
+    WAP_PRIZE_HIT = 8; // description contains PrizeIdentifier - to be removed?
+	
+    // Includes the EGMState as associated_data
+	EGM_STATE_CHANGED = 9;
+}
+
+message PublishEventRequest {
+    
+    int64 idempotency_key = 2;
+
+     // ISO 8601 time format where time is expressed as local time 
+     // and the hours ahead or behind of UTC are expressed as +hh:mm or -hh:mm
+     // Example: 2020-11-05T08:15:30.000-05:00 corresponds to November 5, 2020, 8:15:30 am, US Eastern Standard Time.
+     // Please note that messages support time to millisecond precision
+    string timestamp = 3;                               // Max string length 32   
+    
+    int32 event_type = 4;
+    
+    string description = 5;                             // String  length 1 - 200
+	
+	// Event specific associated data. See define event code for data type used.
+	google.protobuf.Any associated_data = 6;
+}
+
+message PublishEventResponse {
+    int64 idempotency_key = 1;
+}
+
+message CabinetMetersRequest {
+    repeated CabinetMeterSemantic requested_meters = 1;
+}
+
+message CabinetMetersResponse {
+    CabinetMeters cabinet_meters = 1;
+}
+
+// Details associated with an EGM cabinet.
+message CabinetDetails {
+
+    // The serial number.
+    string serial_number = 1;                               // String Length 6 - 32
+
+    // The house number that has been assigned to the machine.
+    string house_number = 2;                                // Max String length 8
+
+    // A string containing the cabinet model that the client is running on.
+    // The value to use is controlled by Product management.  The list below 
+    // provides good examples of how cabinet model has been expressed.
+    //
+    // PMO-Table Load - Trimline AVPSLANT
+    // PMO-Table Load - Trimline GMLD
+    // PMO-Table Load - Trimline SMLD
+    // PMO-Table Load - Trimline AVP
+    // Slant Video
+    // SMLD
+    // Trim Line
+    // Universal Slant LCD
+    // Universal Slant MLD
+    string cabinet_model = 3;                              // Max String Length 50          
+
+    // The product line describes the platform that this client is running on.
+    // Use the numeric values below to populate product_line appropriately
+    //
+    // AVP = 48
+    // ASCENT = 64
+    // SGF = 80
+    //
+    // If a new product line number is required, talk to the LGS team and they
+    // will create a new number and add it to this list.
+    int32 product_line = 4; 
+
+    // A string containing the floor location of the machine.
+    string floor_location = 5;                              // Max String length 16
+}
+
+// A game is an application which can be linked to one or more prizes. Its operation is governed by
+// a math model contained within the game. This identifier uniquely identifies an enabled game
+// on the client.
+message Game {
+    // The G2S theme identifier for the game. (e.g. Game020001M3QQ01, SAP ID is M3Q)
+    string theme_id = 1;                                     // String Length 2 - 200
+
+    // The paytable identifier for the game.
+    string paytable_id = 2;     // Max String Length - 12
+
+    int32 denomination_cents = 3;
+}
+
+// The specification for a game.  Theme + GameID + Denom
+message GameSpecification {
+    // The name of the theme for this game - source is the Game Package - example "Majestic Stallion"
+    string theme_name = 1;                                  // String Length 2 - 128
+
+    // The max theoretical payback percentage for max bet, including the progressive.  (99.1234%)
+    int32 max_payback_percentage = 2;   // percentage w/ 4 digits right of the decimal 
+ 
+    int32 min_payback_percentage_without_progressive = 3;
+
+    int32 max_bet_cents = 4;
+
+    // The game to be linked.
+    Game game = 5; 
+}
+
+// A ControllerSpec contains information needed to provide offline functionality for a single progressive level.
+message ControllerLevel {
+	// The reset amount for the prize
+	int64 reset_amount = 1;
+
+	// The contribution rate for the prize, which is a percentage represented as an integer in the format XX.YYYY (so 991234 represents 99.1234 %.)
+	int32 contribution_rate = 2;
+
+    // The current amount of the progressive prize.
+    int64 current_amount = 3;
+
+    // The level as defined by the system.  Formerly system level.  1 Based 
+    int32 level_id = 4;
+	
+   message WinLevelConfig {
+      // The list of win levels
+      repeated int32 win_levels = 1;
+   }
+   
+   oneof win_level {
+      WinLevelConfig win_level_config = 5;
+   }
+
+    // max amount for this level
+    int64 max_limit = 6; 
+}
+
+message WapLinkConfig {
+    // The game associated with this WAP link.
+    Game game = 1;
+
+    // The WAP Link ID for this configuration [1-7 characters].  
+    // This is controlled by the host, but will be in one of the following formats:
+    // o WAP System ID as string.  1-3 numeric characters.
+    //   E.g., "0" for Megabucks, "13" for Wheel of Fortune $0.25, "41" for Five Play Poker - $0.05.
+    // o WAP Jurisdiction-System Abbreviation.  4-7 alphanumeric characters, all uppercase.
+    //   E.g., "NV-MB" for Nevada Megabucks, "NA-WFQ" for Native American Wheel of Fortune $0.25, "MS-5PN" for Mississippi Five Play Poker - $0.05.
+    // EGMs use this only during registration with the Update protocol.  GameMeters and ProgressivePrizeHitRequest
+    // already include Game, which is sufficient for the host to determine the WAP link.
+    string wap_link_id = 2;
+
+    repeated ControllerLevel controller_levels = 3;
+
+    // In Game Giveaway Parameters
+    int32 igg_remaining_quantity = 4;
+    string igg_description = 5;                                // Max String Length 200
+    string igg_redemption_site_url = 6;                        // Max String Length 200
+	
+    igt.eipp.common.v1.GroupType group_type = 7;
+}
+
+// theme, paytable, denom
+// amount_wagered
+
+// GameIdentifier X
+// idea: to contribute to a subset of groups, you need to scale the reserve and OEF funds based on the linked levels and the overall group.
+// Level1: Group X, level A (1.011%) [A, scale(A, reserve), scale(A, OEF)]
+// Level2: Group Y, level A (0.311%) [A, scale(A, reserve), scale(A, OEF)]
+// Level2: Group Z, level B (0.511%) [B, scale(B, reserve), scale(B, OEF)]
+
+// Group X (0.4%)
+// level A (0.1%)
+// level B (0.2%)
+// reserve (0.01%)
+// OEF (0.001%)
+
+// Group Y (0.35%)
+// level A (0.3%)
+// level B (0.04%)
+// reserve (0.01%)
+// OEF (0.001%)
+
+// Group Z (0.57%)
+// level A (0.5%)
+// level B (0.06%)
+// reserve (0.01%)
+// OEF (0.001%)
+
+// A prize hit represents on outcome which has resulted in a potential jackpot (subject to verification.)
+message ProgressivePrizeHit {
+    // Level ID
+    int32 level_id = 1;
+
+    // The amount that was shown to the player.
+    int64 amount = 2;
+	
+	// The wap_link_id for which the level_id being hit belongs to
+    string wap_link_id = 3;
+}
+
+// The set of hash algorithms that are supported.
+enum HashAlgorithm {
+	HASH_ALGORITHM_UNKNOWN = 0;
+    CRC_16 = 1;
+    CRC_32 = 2;
+    MD_5 = 3;
+    SHA_1 = 4;
+    SHA_256 = 5;
+}
+
+message ValidatedComponent {
+    string component_id = 1;                             // Max String Length 32 - 
+    HashAlgorithm hash_algorithm = 2;
+    bytes hash = 3;
+}
+
+enum ComponentType {
+   HARDWARE = 0;
+   OS = 1;
+   GAME = 2;
+   BOOT = 3;
+   FIRMWARE = 4;
+   CONFIGURATION = 5;
+   SAS = 6;
+   FOUNDATION = 7;
+}
+
+// Whenever component_type = SAS, the corresponding component_id must be set to "SAS".
+message AvailableProgramComponent {
+    ComponentType component_type = 1;
+    string component_id = 2;                             // Max String Length 32
+    repeated HashAlgorithm supported_hash_algorithms = 3;
+}
+
+message ProgramComponent {
+    string component_id = 2;                            // Max String Length 32
+    HashAlgorithm hash_algorithm = 3;
+}
+
+// The meaning ascribed to the associated game play meter.
+// Game play meters are tracked per (theme, paytable, denomination) combination.
+// GAMESPLAYED and AMOUNT_WAGERED cannot conflict with other enums so prefaced with GP_
+enum GamePlayMeterSemantic {
+    GP_GAMES_PLAYED_COUNT = 0;
+    GP_WON_AMOUNT = 1;
+    GP_WAGERED_AMOUNT = 2;
+}
+
+// The meaning ascribed to the associated meter.
+enum CabinetMeterSemantic {
+    GAMES_PLAYED_COUNT = 0;
+    GAMES_WON_COUNT = 1;
+    WAGERED_AMOUNT = 2;
+    PAYTABLE_WIN_AMOUNT = 3;
+    WAP_PROGRESSIVE_WIN_AMOUNT = 4;
+    NON_WAP_PROGRESSIVE_WIN_AMOUNT = 5;
+    GAMES_PLAYED_AT_MAX_BET_COUNT = 6;
+    ATTENDANT_PAID_JACKPOTS_AMOUNT = 7;
+    ATTENDANT_PAID_NON_WAP_JACKPOTS_AMOUNT = 8;
+    EXTERNAL_BONUS_WIN_AMOUNT = 9;
+    ATTENDANT_PAID_EXTERNAL_BONUS_AMOUNT = 10;
+}
+
+// A set of game meters. Meter values are for the indicated (theme, paytable, denomination) combination.
+message GameMeters {
+    // The game that these meters are associated with.
+    Game game = 1;
+
+    // A map from meter semantics to meter values. Use the integer constant representation of a GamePlayMeterSemantic as the key. 
+    map<int32, int64> meter_values = 2;
+}
+
+// A set of cabinet meters. Meter values are for all games (WAP-enabled and otherwise) on the cabinet.
+message CabinetMeters {
+    // A map from meter semantics to meter values. Use the integer constant representation of a CabinetMeterSemantic as the key.
+    map<int32, int64> meter_values = 1;
+}
+
+// The states the EGM can be in according to the host.
+enum MachineState {
+	// The machine can allow game play.
+	ALLOW_GAME_PLAY = 0;
+
+	// The machine must disable game play for the reason given in the description.
+	DISALLOW_GAME_PLAY = 1;
+}
+
+// Handpay request will be sent at the end of the game.  It will trigger the validation sequence
+// so that there will be only one validation sequence.  HandpayRequest will contain aggregated progressive amounts won
+// sent earlier as the prizes were hit.  The idempotency_key of the HanpayRequest, handpayresponse, ReleaseFromHandpayRequest and Response
+message HandpayRequest {
+    // idempotency key
+    int64 idempotency_key = 1;
+    
+    int64 total_handpay_prog_win_wap_amount = 2; // from all hits
+
+    // ISO 8601 time format where time is expressed as local time 
+    // and the hours ahead or behind of UTC are expressed as +hh:mm or -hh:mm
+    // Example: 2020-11-05T08:15:30.000-05:00 corresponds to November 5, 2020, 8:15:30 am, US Eastern Standard Time.
+    // Please note that messages support time to millisecond precision
+
+    string handpay_time = 3;
+    
+    repeated int64 prize_hit_idempotency_keys = 4;
+
+    // Provides information on the amount a player may have been
+    // awarded during the game cycle with this progressive prize
+    int64 extra_win_amount = 5;
+}
+
+// Response to handpay request
+message HandpayResponse {
+    int64 idempotency_key = 1;
+}
+
+// Release from Handpay lock request
+message ReleaseFromHandpayHoldRequest {
+    int64 idempotency_key = 1;
+}
+
+// Release from handpay lock response
+message ReleaseFromHandpayHoldResponse {
+    int64 idempotency_key = 1;
+}

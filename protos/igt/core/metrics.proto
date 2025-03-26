@@ -1,0 +1,25 @@
+
+syntax = "proto3";
+
+import "google/protobuf/timestamp.proto";
+import "google/protobuf/empty.proto";
+
+package igt.core;
+
+service Metrics {
+	rpc GetMetrics(GetMetricsRequest) returns (MetricsResponse) {}
+	rpc ClearMetrics(ClearMetricsRequest) returns(google.protobuf.Empty){}
+}
+
+message GetMetricsRequest {
+	
+}
+
+message MetricsResponse {
+	google.protobuf.Timestamp generated_at = 1;
+	string json_payload = 2;
+}
+
+message ClearMetricsRequest {
+	string worker_name_pattern = 1;
+}

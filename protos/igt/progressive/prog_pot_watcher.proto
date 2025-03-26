@@ -1,0 +1,45 @@
+
+syntax = "proto3";
+
+import "igt/core/status.proto";
+import "igt/progressive/prog_pot_types.proto";
+
+package igt.progressive;
+
+/**
+ * Service allows others to watch pot update events
+ */
+service ProgPotWatcher {	
+	//Gets the current amount and escrow amount of the specified pot.
+	rpc GetPotValue (PotValueRequest) returns (PotValueReply) {}
+	//Subscribes to a pot to receive information on when a pot gets updated either by
+	//it having an increment, resetting or get adjusted.
+	//The current pot information will also be sent every second to subscribed observers.
+	rpc WatchPot (WatchPotRequest) returns (stream PotUpdate) {}
+}
+
+message PotValueRequest {
+	repeated uint32 pot_id = 1;
+}
+
+message WatchPotRequest {
+	repeated uint32 pot_id = 1;
+}
+
+message PotValueReply{
+	igt.core.status status = 1;
+	repeated PotValue current_value = 2;
+}
+
+message PotUpdate{
+	enum UpdateType { 
+		none = 0;
+		increment = 1;
+		reset = 2;
+		adjust = 3;
+		update = 4;
+	}
+
+	PotValue pot_value = 1;
+	UpdateType type = 2;
+}

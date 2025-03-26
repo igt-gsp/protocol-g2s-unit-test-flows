@@ -1,0 +1,117 @@
+syntax = "proto3";
+
+import "google/protobuf/timestamp.proto";
+import "google/protobuf/empty.proto";
+import "igt/core/jobs.proto";
+
+option java_multiple_files = true;
+
+package igt.core;
+
+service PackageManager {   
+   rpc GetStoredPackages (GetStoredPackagesRequest) returns (PackageList) {}   
+   rpc GetActiveModules (GetActiveModulesRequest) returns (ModuleList) {}
+   
+   rpc GetStoredProfiles (google.protobuf.Empty) returns (StoredProfiles) {}
+   rpc RevertToStoredProfile (ModuleProfile) returns (ModuleList) {}
+   
+   rpc InstallModule (InstallModuleRequest) returns (igt.core.JobStatus) {}
+   rpc UninstallModule (UninstalModuleRequest) returns (igt.core.JobStatus) {}
+   
+   rpc FetchPackage (FetchPackageRequest) returns (igt.core.JobStatus) {}   
+   rpc DeletePackage (DeletePackageRequest) returns (igt.core.JobStatus) {}
+}
+
+message GetStoredPackagesRequest {
+   bool includePkgDetails = 1;
+   bool includePkgContentDetails = 2;
+}
+
+message PackageList {
+   repeated PackageDetails details = 1;
+}
+
+message GetActiveModulesRequest {
+   bool includeDetails = 1;
+}
+
+message ModuleList {
+   repeated ModuleDetails details = 1;
+}
+
+message ModuleProfile {
+   message Module {
+      string modId = 1;
+      string fromPkgId = 2;
+   }
+   
+   repeated Module mod = 1;
+}
+
+message StoredProfiles {
+   message StoredProfile {
+      ModuleProfile modProfile = 1;
+	  google.protobuf.Timestamp activated = 2;
+   }
+   
+   repeated StoredProfile profiles = 1;
+}
+
+message InstallModuleRequest {
+   string jobId = 1;
+   ModuleProfile profile = 2;
+}
+
+message UninstalModuleRequest {
+   string jobId = 1;
+   repeated string mod = 2;
+}
+
+message FetchPackageRequest {
+   message Package {
+      PackageDetails details = 1;
+      string fileURL = 2;
+   }
+   string jobId = 1;
+   repeated Package pkg = 2;
+}
+
+message DeletePackageRequest {
+   string jobId = 1;
+   repeated string pkgId = 2;
+}
+
+message FetchJobStatusDetails {
+	uint64 total_bytes_needed = 1;
+	uint64 bytes_fetched = 2;
+	int32 pkg_number = 3;
+	int32 pkg_total = 4;	
+}
+
+//// Data structures ///
+
+message ModuleDetails {
+   enum Type {
+      MOD_OTHER = 0;
+      MOD_BOOT = 1;
+      MOD_OS = 2;
+      MOD_APP = 3;
+      MOD_FIRMWARE = 4;
+      MOD_CONFIGURATION = 5;
+   }
+
+   string modId = 1;
+   string modReleaseNum = 2;
+   uint64 modSize = 3;
+   Type modType = 4;
+   string modDescription = 5;
+   string partOfPkgId = 6;
+}
+
+message PackageDetails {
+   string pkgId = 1;
+   //string pkgFile = 2; // should this be hidden? Not sure it should be used by other services... API should only expose functionality
+   uint64 pkgSize = 2;
+   string pkgDescription = 3;   
+   repeated ModuleDetails containsMods = 4;
+}

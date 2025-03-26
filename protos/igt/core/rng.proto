@@ -1,0 +1,51 @@
+syntax = "proto3";
+
+import "google/protobuf/empty.proto";
+import "igt/core/status.proto";
+
+package igt.core;
+
+/**
+ * Service to retrive random numbers from a random number generating Service
+ * The service acts as an abstraction layer to underlaying RNG implementation
+ */ 
+service RNG {
+   rpc GetRange (google.protobuf.Empty) returns (RangeResponse) {}	
+	rpc GenRandom (GenRandomRequest) returns (GenRandomResponse) {}
+}
+
+/**
+ * Service which allows an external service to create more randomness, like
+ * periodically reseeding or tossing random values.
+ */
+service RNGControl {
+   // Causes random numbers to be retrieved and discarded
+   rpc CycleRNG (CycleRNGRequest) returns (igt.core.status) {}   
+   // Re-seeds the RNG using the provided seeds or to self seed
+   rpc SeedRNG (SeedRNGRequest) returns (igt.core.status) {}
+}
+
+message RangeResponse {
+   int64 min_range = 1;
+   int64 max_range = 2;
+}
+
+message GenRandomRequest {
+   optional int64 min = 1;
+   optional int64 max = 2;
+   // Number of rng values to generate between min and max. When not set, 1 value will be generated
+   optional int32 count = 3;
+}
+
+message GenRandomResponse {
+   repeated int64 value = 1;
+}
+
+message CycleRNGRequest {
+   uint32 num_cycles = 1;
+}
+
+message SeedRNGRequest {
+   // Self seed if empty
+   repeated uint64 seeds = 1;
+}

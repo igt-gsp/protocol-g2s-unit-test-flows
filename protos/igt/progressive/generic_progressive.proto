@@ -1,0 +1,56 @@
+
+syntax = "proto3";
+
+//option java_multiple_files = true;
+//option java_package = "io.grpc.examples.helloworld";
+//option java_outer_classname = "HelloWorldProto";
+//option objc_class_prefix = "HLW";
+
+import "igt/core/status.proto";
+
+package igt.progressive;
+
+// Generic EGM driven progressive service. Provides access to mystery progressive groups
+// driven by EGM games. 
+service GenericProgressiveSvc {
+	// Starts a client stream for game wagers to be streamed
+	// NOTE the server stream side will not send a response per wager request. this is to allow the server 
+	// to fail fast if the wager stream is for an invalid token. Currently ther are limitation to the interceptors in C++
+	// to implement the validation at that level.
+	rpc OnGameWager (stream GameWagerRequest) returns (stream igt.core.status) {}
+	// Called when a gaming device has hit the condition for awarding a progressive level
+	rpc OnGameHit (GameHitRequest) returns (GameHitResponse) {}
+	rpc OnHitPaid (GameHitPaidRequest) returns (GameHitPaidResponse) {}
+}
+
+message GameWagerRequest {
+	message WagerMeter{
+		string token = 1;
+		uint64 wager_meter = 2;
+	}
+	// Unique id of the game that updated it's wager meter amount, used for historical purposes
+	string game_id = 1;
+	repeated WagerMeter affected_wager_meters = 2;
+}
+
+message GameHitRequest {
+	string request_id = 1;
+	string token = 2;
+	string level_id = 3;
+	string game_id = 4;
+}
+
+message GameHitResponse {
+	igt.core.status status = 1;
+	uint64 amount_won = 2;
+	uint64 hit_id = 3;
+}
+
+message GameHitPaidRequest {
+	uint64 hit_id = 1;
+	uint64 amount_paid = 2;
+}
+
+message GameHitPaidResponse {
+	igt.core.status status = 1;
+}
