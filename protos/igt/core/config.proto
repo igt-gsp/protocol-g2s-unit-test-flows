@@ -1,0 +1,59 @@
+
+syntax = "proto3";
+
+//option java_multiple_files = true;
+//option java_package = "io.grpc.examples.helloworld";
+//option java_outer_classname = "HelloWorldProto";
+//option objc_class_prefix = "HLW";
+
+import "igt/core/jobs.proto";
+
+package igt.core;
+
+/**
+ * API used to query and configure configurable parameters a service exposes. Configurations
+ * maintained in a JSON format. 
+ */
+service Config {
+	/**
+	 * Allows a client to query the service to reply back with the list of configurable 
+	 * parameters. A client may request for the configuration item details which will include 
+	 * more details such as, a description, default value, and some validation details on 
+	 * values. The configuration item details can then be used by UIs to generate an input field.
+	 */
+	rpc GetSupportedConfigs (GetSupportedConfigsRequest) returns (SupportedConfigs) {}
+	/**
+	 * Returns the current configuration values
+	 */
+	rpc GetCurrentValues (GetCurrentValueRequest) returns (CurrentValuesResponse) {}
+	/**
+	 * Allows a client to request the service to changes a list of configurable items. Each 
+	 * service will have rules around when configurations can be applied. If the result is in a 
+	 * pending or applied changes then the changes are accepted. If any of the values are invalid a 
+	 * failed job will be returned. Since a configuration can take time, a JobStatus is returned. 
+	 * Jobs can then be monitored using the Jobs API (see Jobs API)
+	 */
+	rpc ApplyConfigChange(ConfigChangeRequest) returns (igt.core.JobStatus) {}
+}
+
+message GetSupportedConfigsRequest {
+}
+
+message GetCurrentValueRequest {
+}
+
+message CurrentValuesResponse {
+	// json format
+	string current_values = 1;
+}
+
+message SupportedConfigs {
+	string json_schema = 1;
+	// json format
+	string current_values = 2;
+}
+
+message ConfigChangeRequest {
+	string client_config_id = 1;
+	string json_changes = 2;
+}

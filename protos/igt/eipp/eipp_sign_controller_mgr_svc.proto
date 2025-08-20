@@ -1,0 +1,31 @@
+
+syntax = "proto3";
+
+import "igt/core/status.proto";
+import "google/protobuf/timestamp.proto";
+import "google/protobuf/empty.proto";
+import "igt/progressive/generic_progressive_types.proto";
+
+package igt.eipp;
+
+service eIPPSignControllerManagerSvc
+{	
+	rpc GetProgressiveLevelValues(GetProgressiveLevelValuesRequest) returns (GetProgressiveLevelValuesResponse) {}
+}
+
+message GetProgressiveLevelValuesRequest
+{
+	
+}
+
+message GetProgressiveLevelValuesResponse
+{
+	repeated LevelValues level_values = 1;
+}
+
+message LevelValues
+{    
+	int32 level_id = 1;
+	int64 level_amount = 2;
+	bool is_offline = 3;
+}

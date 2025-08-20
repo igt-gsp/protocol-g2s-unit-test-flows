@@ -1,0 +1,31 @@
+
+syntax = "proto3";
+
+import "igt/core/status.proto";
+
+
+package igt.core;
+
+
+/**
+ * Service allows UC interop communications
+ */
+service UCGatewaySvc 
+{	
+	rpc SendCommmandToUC(UCCommandRequest) returns (UCCommandReply) {}
+}
+
+message UCCommandRequest {
+	string service = 1;
+	string commandName = 2 ;
+	string commandRequestData = 3 ;
+}
+
+message UCCommandReply {
+	igt.core.status status = 1;
+	string commandReplyData=2;
+}
+
+
+
+

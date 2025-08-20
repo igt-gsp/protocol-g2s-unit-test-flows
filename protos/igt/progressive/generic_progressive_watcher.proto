@@ -1,0 +1,71 @@
+
+syntax = "proto3";
+
+import "igt/core/status.proto";
+import "igt/progressive/generic_progressive_types.proto";
+import "google/protobuf/timestamp.proto";
+
+package igt.progressive;
+
+service GenericProgressive_WatcherSvc {
+	rpc GetGroupValues (GetGroupValuesRequest) returns (GroupValuesResponse){}
+	// Allows a client to watch the Group and level updates.
+	rpc WatchGroup (WatchGroupRequest) returns (stream GroupUpdate) {}
+}
+
+message GetGroupValuesRequest{
+	repeated UniqueGroupId group_id = 1;
+}
+
+message GroupValuesResponse{
+	message LevelValue {		
+		UniqueLevelId level_id = 1;
+		int64 current_level_value = 2;
+	}
+	
+	igt.core.status status = 1;
+	repeated LevelValue level_values = 2;
+}
+
+message WatchGroupRequest{
+	repeated UniqueGroupId group_id = 1;
+}
+
+message GroupUpdate {
+	message LevelValueUpdate {		
+		int64 current_level_value = 1;
+	}
+	
+	message LevelHit {
+		int64 hit_id = 1;
+		int64 amount_won = 2;
+		string winning_dev_id = 3;
+		string player_id = 4;
+	}
+	
+	message LevelHitPaid {
+		int64 hit_id = 1;
+	}	
+	
+	message GroupStateChange{
+		enum StateChangeType {
+			StateChange = 0;
+			Created = 1;
+			Destroyed = 2;
+		}
+		bool is_active = 1;
+		bool has_unconfirmed_hits = 2;
+		StateChangeType type = 3;
+	}
+	
+	string instance_name = 1;
+	UniqueLevelId level_id = 2;
+	google.protobuf.Timestamp generated_at = 3;
+	
+	oneof details {
+		LevelValueUpdate level_value_change = 4;
+		LevelHit level_hit = 5;
+		LevelHitPaid level_hit_paid = 6;
+		GroupStateChange group_state_change = 7;
+	}
+}

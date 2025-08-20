@@ -1,0 +1,138 @@
+
+syntax = "proto3";
+
+import "igt/core/status.proto";
+
+package igt.core;
+
+// The service discovery definition.
+service CertificateManager {
+
+	rpc SCEPGetCACertificates (SCEPGetCARequest) returns (SCEPGetCAReply) {}
+	rpc SCEPCertificateEnroll (SCEPEnrollRequest) returns (SCEPEnrollReply) {}
+	
+	rpc GetCAFile (GetCAFileRequest) returns (GetCAFileReply) {}
+	rpc GetClientFile (GetClientRequest) returns (GetClientReply) {}
+	
+    rpc QueryCACerts (QueryCACertsRequest) returns (QueryCACertsReply) {}
+	rpc QueryClientCert (QueryClientCertRequest) returns (QueryClientCertReply) {}
+	
+	rpc ImportCerts (ImportRequest) returns (ImportReply) {}
+	
+	rpc DeleteClient (DeleteClientRequest) returns (DeleteClientReply) {}
+	rpc DeleteChain (DeleteChainRequest) returns (DeleteChainReply) {}
+	rpc GetAllChains (GetAllChainsRequest) returns (GetAllChainsReply) {}
+	
+	rpc WatchCerts (WatchCertsRequest) returns (stream WatchCertsUpdate) {}
+}
+
+message SCEPGetCARequest {
+	string context = 1;
+	string scep_url = 2;
+}
+
+
+message SCEPGetCAReply {
+	igt.core.status status = 1;
+}
+
+message SCEPEnrollRequest {
+	string context = 1;
+	string client_id = 2;
+	string scep_url = 3;
+	string scep_password = 4;
+	int64 interval = 5;
+	int64 keySize = 6;
+	bool renew = 7;	
+}
+
+message SCEPEnrollReply {
+	igt.core.status status = 1;
+}
+
+message GetCAFileRequest{
+	string context = 1;
+}
+
+message GetCAFileReply{
+	igt.core.status status = 1;
+	string path = 3;
+}
+
+message GetClientRequest{
+	string context = 1;
+}
+
+message GetClientReply{
+	igt.core.status status = 1;
+	string path = 3;
+}
+
+message QueryCACertsRequest{
+	string context = 1;
+}
+
+message QueryCACertsReply{
+	igt.core.status status = 1;
+	string cert_chain = 3;
+}
+
+message QueryClientCertRequest{
+	string context = 1;
+}
+
+message QueryClientCertReply{
+	igt.core.status status = 1;
+	string client_cert = 3;
+	string client_key = 4;
+}
+
+
+message ImportRequest {
+	string context = 1;
+	string ca_path = 2;
+	string client_path = 3;
+	string key_path = 4;
+}
+
+message ImportReply {
+	igt.core.status status = 1;
+}
+
+message DeleteClientRequest{
+	string context = 1;
+}
+
+message DeleteClientReply{
+	igt.core.status status = 1;
+}
+
+message DeleteChainRequest{
+	string context = 1;
+}
+
+message DeleteChainReply{
+	igt.core.status status = 1;
+}
+
+message GetAllChainsRequest{
+}
+
+message GetAllChainsReply{	
+	repeated string context = 1;
+}
+
+message WatchCertsRequest{
+	repeated string context = 1;
+}
+
+message WatchCertsUpdate{
+	enum UpdateType{
+		certs_not_ready = 0;
+		certs_ready = 1;
+		certs_changed = 2;
+		certs_revoked = 3;				
+	}
+	string context = 1;
+	UpdateType update_type = 2;	
+}

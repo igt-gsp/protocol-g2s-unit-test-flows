@@ -1,0 +1,70 @@
+
+syntax = "proto3";
+
+//option java_multiple_files = true;
+//option java_package = "io.grpc.examples.helloworld";
+//option java_outer_classname = "HelloWorldProto";
+//option objc_class_prefix = "HLW";
+
+import "google/protobuf/timestamp.proto";
+
+package igt.core;
+
+// The service discovery definition.
+service Reporting {
+	rpc GetSupportedReports (GetSupportedReportsRequest) returns (SupportedReports) {}
+	rpc GenerateReport(GenerateReportRequest) returns (GeneratedReport) {}
+}
+
+message GetSupportedReportsRequest {
+	
+}
+
+message ReportDetails {
+	string report_id = 1;
+	string description = 2;
+	// Allows the service to return a json schema to define the 
+	// supported restrictions. This is a json schema ui form schema
+	string custom_filter_schema = 3;
+	bool basic_restrictions_not_supported = 4;
+}
+
+message SupportedReports {
+	repeated ReportDetails report_details = 1;
+}
+
+message GenerateReportRequest {
+	message Restrict {
+		// Where to start generating the report from
+		uint32 start_from = 1;
+		// Restrict to the report to generate up to from start_from
+		uint32 include_up_to = 2;
+	}
+	
+	message Restrictions {
+		// Restriction based on number of entries
+		Restrict restrict_entries = 1;
+		// Restriction based on date and time in seconds from epoch
+		Restrict restrict_duration = 2;
+	}
+	
+	// Id of the report to generate
+	string report_id = 1;
+	// Source of the request
+	string source = 2;
+	
+	Restrictions restrictions = 3;
+	// Form values set by the user from the genreated form from the 
+	// ReportDetails.custom_filter_schema.
+	string custom_filter_values = 4;
+}
+
+message GeneratedReport {
+	string report_id = 1;
+	google.protobuf.Timestamp generated_at = 2;
+	string json_payload = 3;
+	string report_instance_id = 4;
+	uint64 starting_index = 5;
+	uint64 end_index = 6;
+	uint64 report_size = 7;
+}

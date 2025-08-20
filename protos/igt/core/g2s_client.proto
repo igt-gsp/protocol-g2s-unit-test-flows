@@ -1,0 +1,52 @@
+
+syntax = "proto3";
+
+import "igt/core/status.proto";
+
+package igt.core;
+
+// The service discovery definition.
+service G2SClient {
+
+	rpc SetHostEndpoint(SetHostEndpointRequest) returns (SetHostEndpointReply) {}
+	rpc StartG2SProtocol (StartG2SProtocolRequest) returns (StartG2SProtocolReply) {}
+	rpc StopG2SProtocol (StopG2SProtocolRequest) returns (StopG2SProtocolReply) {}	
+	rpc GetCommsStatus (GetCommsStatusRequest) returns (GetCommsStatusReply) {}
+	
+}
+
+message SetHostEndpointRequest {
+	int64 host_id = 1;
+	string host_url = 2;
+	string net_interface = 3; 
+}
+
+
+message SetHostEndpointReply {
+	igt.core.status status = 1;
+}
+
+message StartG2SProtocolRequest {
+
+}
+
+message StartG2SProtocolReply {
+	igt.core.status status = 1;
+}
+
+message StopG2SProtocolRequest {
+
+}
+
+message StopG2SProtocolReply {
+	igt.core.status status = 1;
+}
+
+message GetCommsStatusRequest{
+	int64 host_id = 1;
+}
+
+message GetCommsStatusReply{
+	igt.core.status status = 1;
+	string description = 2;
+}

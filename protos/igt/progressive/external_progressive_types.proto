@@ -1,0 +1,9 @@
+syntax = "proto3";
+
+package igt.progressive.external;
+
+message Game {
+	string theme_id = 1;
+	string paytable_id = 2;
+	int32 denom_cents = 3;
+}

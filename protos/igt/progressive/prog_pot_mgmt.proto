@@ -1,0 +1,153 @@
+
+syntax = "proto3";
+
+import "igt/core/jobs.proto";
+import "igt/core/status.proto";
+import "igt/progressive/prog_pot_types.proto";
+
+package igt.progressive;
+
+/**
+ * Service manages groups of concrete progressive pots. This service manages a level pot value
+ * creating, destroying. Along with incrementing and adjusting the value. 
+ * 
+ */
+service ProgPotMgmt {
+	//Creates the specified amount of progressive pot containing the details of each pot.
+	//Returns a job status that can be checked periodically. Once completed it will return a list
+	//of pot ids with the same client_pot_id sent from the request of each pot.
+	rpc CreatePots (CreatePotsRequest) returns (igt.core.JobStatus) {}
+	
+	//Send a list of pot_ids to delete in the database.
+    //Cannot delete the pots if there are already contributions.
+	rpc DestroyPots (DestroyPotsRequest) returns (DestroyPotsReply) {}
+	
+	//Increments the value of one or more pots. If the new amount goes over the
+	//stored max_amount, that remainder will instead be accumulated in the escrow.
+	//Creates a transaction if successful. If unsuccessful, the caller must retry.
+	rpc IncrementPot (IncrementPotRequest) returns (IncrementPotReply) {}
+	
+	//Adds or substracts a specified amount from the current value of a pot.
+	//The newly calculated amount must be between the pots minimum and maximum value.
+	//Creates a transaction if successful. If unsuccessful, the caller must retry.
+	rpc AdjustPot (AdjustPotRequest) returns (AdjustPotReply) {}
+	
+	//Resets the specified pot to the minimum value and add the escrow amount to that value.
+	//If the newly calculated amount is greater than the max value of the pot, place the remainder
+	//in the escrow.
+	//Updates the total amount values and resets current amount values used for reporting.
+	//Creates a transaction if successful. If unsuccessful, the caller must retry.
+	rpc LockAndReset (LockAndResetRequest) returns (LockAndResetReply) {}
+	
+	//Gets the configurations of the specified pots.
+	rpc GetPotConfigurations (GetPotConfigurationsRequest) returns (PotConfigurationsReply) {}
+	
+	//Updates the configurations of the specified pots.
+	rpc UpdatePotConfigurations (UpdatePotConfigurationsRequest) returns (PotConfigurationsReply) {}
+}
+
+message PotDetails {
+	string client_pot_id = 1;
+	uint64 min_amount = 2;
+	uint64 max_amount = 3;
+	optional PotDetails reset_pot = 4;
+}
+
+message PotConfig {
+	uint32 pot_id = 1;
+	uint64 min_amount = 2;
+	uint64 max_amount = 3;
+	optional PotConfig reset_pot = 4;
+	bool config_locked = 5;
+}
+
+message SourceTransaction {
+	string source = 1;
+	uint64 transaction_id = 2;
+}
+
+message CreatePotsRequest {
+	SourceTransaction client_tx = 1;
+	string client_config_id = 2;
+	repeated PotDetails pots = 3;
+}
+
+message CreatePotsReply {
+	message Pot {
+		string client_pot_id = 1;
+		uint32 pot_id = 2;
+		optional Pot reset_pot_id = 3;
+	}
+	
+	igt.core.status status = 1;
+	repeated Pot pots = 2;
+}
+
+message DestroyPotsRequest {
+	SourceTransaction client_tx = 1;
+	repeated uint32 pot_ids = 2;
+}
+
+message DestroyPotsReply {
+	igt.core.status status = 1;
+}
+
+message IncrementPotRequest {
+	message AffectedPot {
+		uint32 pot_id = 1;
+		uint64 increment = 2;	
+	}
+	
+	SourceTransaction client_tx = 1;
+	repeated AffectedPot affected_pot = 2;
+}
+
+message IncrementPotReply {
+	igt.core.status status = 1;
+	repeated PotValue current_value = 2;
+}
+
+message AdjustPotRequest {
+	uint32 pot_id = 1;
+	int64 adjust_amount = 2;
+	string reason = 3;
+	SourceTransaction client_tx = 4;
+	bool unpaid_hit_amount = 5;
+}
+
+message AdjustPotReply {
+	igt.core.status status = 1;
+	PotValue current_value = 2;
+}
+
+message LockAndResetRequest {
+	enum ResetType { 
+		manual = 0;
+		win = 1;
+	}
+	
+	uint32 pot_id = 1;
+	ResetType reset_type = 2;
+	SourceTransaction client_tx = 3;
+	string reason = 4;
+}
+
+message LockAndResetReply {
+	igt.core.status status = 1;
+	PotValue hit_value = 2;
+	PotValue reset_value = 3;
+}
+
+message GetPotConfigurationsRequest {
+	repeated uint32 pot_ids = 1;
+}
+
+message UpdatePotConfigurationsRequest {
+	SourceTransaction client_tx = 1;
+	repeated PotConfig pot_configs = 2;
+}
+
+message PotConfigurationsReply {
+	igt.core.status status = 1;
+	repeated PotConfig pot_configs = 2;
+}

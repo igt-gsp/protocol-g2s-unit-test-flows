@@ -1,0 +1,134 @@
+
+syntax = "proto3";
+
+//option java_multiple_files = true;
+//option java_package = "io.grpc.examples.helloworld";
+//option java_outer_classname = "HelloWorldProto";
+//option objc_class_prefix = "HLW";
+
+import "igt/core/jobs.proto";
+import "igt/core/status.proto";
+import "igt/progressive/generic_progressive_types.proto";
+import "google/protobuf/timestamp.proto";
+
+package igt.progressive;
+
+// Generic EGM driven progressive service. Provides access to progressive groups
+// driven by EGM games. 
+service GenericProgressive_GroupAdminSvc {
+	// Request to have a progressive group created. 
+	// This is long lived operation. A jobStatus is returned and can be monitored (see igt.core.jobs for more details)
+	rpc CreateGroup (CreateGroupRequest) returns (igt.core.JobStatus) {}
+	// Request to have a group be decommissioned. Prior to decomisioning a group the group must first be put into a disabled state
+	// This is long lived operation. A jobStatus is returned and can be monitored (see igt.core.jobs for more details)
+	rpc DestroyGroup (DestroyGroupRequest) returns (igt.core.JobStatus){}	
+	// Request to change a progressive group's state. 
+	// This is long lived operation. A jobStatus is returned and can be monitored (see igt.core.jobs for more details). The group can only 
+	// changed state once no other action is occuring on that group (or list of groups). As part of the JobStatus, once completed a response
+	// will be added of type GroupStateResponse
+	// Example, if the group is being awarded and a request 
+	// to disable is sent, the group will only disable once the awarding is completed. NOTE the moment a disable state is requested, no new
+	// Wagers will be accepted.
+	rpc SetGroupState (SetGroupStateRequest) returns (igt.core.JobStatus){}
+	// Request to have the details of a group(s) sent
+	rpc GetGroupDetails (GetGroupDetailsRequest) returns (GetGroupDetailsResponse){}
+	// Request to retrieve the set of unfirmed hits for a specific Group
+	rpc GetUnconfirmedHits(GetUnconfirmedHitsRequest) returns (UnconfirmedHitsResponse){}
+	// Request to manually clear an unconfirmed hit
+	rpc ClearUnconfirmedHit(ClearHitPaidRequest) returns (ClearHitPaidResponse){}
+}
+// Creates or updates an existing group. If the group exists but the configuration is different, as long as the configuration is not locked (see GroupDetails.config_locked),
+// The group will be updated and an OK response will be sent back. If the group exists, and the config is the same, and error with ALREADY_EXISTS will be sent back to the caller.
+// If the config_lock is true for the existing group. the error FAILED_PRECONDITION will be sent.
+message CreateGroupRequest {
+	// Unique id of this request. This is some id the client can pass along and get back in subsequent JobStatus details 
+	string request_id = 1;
+	GroupInfo group_info = 2;
+	// List of define levels for this progressive group
+	repeated LevelInfo levels = 3;
+	optional string group_schema = 4; // In JSON format
+}
+
+message EnableGroupRequest {
+	// Unique id of this request. This is some id the client can pass along and get back in subsequent JobStatus details 
+	string request_id = 1;
+	// List of groups to enable/disable
+	repeated UniqueGroupId group_id = 2;
+}
+
+message DestroyGroupRequest {
+	string request_id = 1;
+	repeated UniqueGroupId group_id = 2;
+}
+
+message GetGroupDetailsRequest {
+	// whether to include the level details for the requested groups
+	bool include_level_details = 1;
+	bool include_registered_egms = 2;
+	// list of specific groups to query the details for, empty to get all groups
+	repeated UniqueGroupId group_id = 3;
+	// whether to include the group's schema for the requested groups
+	bool include_schema = 4;
+	// whether to include unregistered groups and egms
+	bool include_unregistered = 5;
+}
+
+message GetGroupDetailsResponse {
+	message GroupDetails {
+		GroupInfo group_info = 1;
+		bool is_active = 2;
+		bool has_unclaimed_hits = 3;
+		repeated LevelInfo levels = 4;
+		repeated string registered_egms = 5;
+		bool config_locked = 6; // Whether or not the current group configurations are locked, and no updates are allowed
+		string group_schema = 7; // In JSON format
+	}
+	repeated GroupDetails group_details = 1;	
+}
+
+message SetGroupStateRequest {
+	message StateChange {
+		UniqueGroupId group_id = 1;
+		bool enabled = 2;
+	}
+	
+	string request_id = 1;
+	repeated StateChange group_states = 2;	
+}
+
+message GroupStateResponse {
+	repeated GroupState group_states = 1;	
+}
+/**
+ * CreateGroups JobStatus response when completed successfully
+ */
+message CreatedGroupDetails {
+	GroupInfo group_info = 1;
+	repeated LevelInfo levels = 2;
+}
+
+message GetUnconfirmedHitsRequest {
+	repeated UniqueGroupId group_id = 1;
+}
+
+message UnconfirmedHitsResponse {
+	message UnconfimedHit {
+		UniqueLevelId level_info = 1;
+		string winning_dev_id = 2;
+		string winning_game_id = 3;
+		int64 won_amount = 4;
+		google.protobuf.Timestamp when = 5;
+		uint64 hit_id = 6;
+	}
+	
+	repeated UnconfimedHit unconfirmed_hits = 1;
+}
+
+message ClearHitPaidRequest {
+	uint64 hit_id = 1;
+	uint64 amount_paid = 2;
+}
+
+message ClearHitPaidResponse {
+	igt.core.status status = 1;
+}

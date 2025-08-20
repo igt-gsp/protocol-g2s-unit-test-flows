@@ -1,0 +1,51 @@
+
+syntax = "proto3";
+
+//option java_multiple_files = true;
+//option java_package = "io.grpc.examples.helloworld";
+//option java_outer_classname = "HelloWorldProto";
+
+import "igt/core/status.proto";
+
+package igt.core;
+
+service SystemManager {
+	rpc GetSupportedResets (GetSupportedResetsRequest) returns (SupportedResets) {}
+	rpc Reset (ResetRequest) returns (igt.core.status) {}
+	rpc SetSSHState (SetSSHStateRequest) returns (igt.core.status) {}
+}
+
+enum ResetType{
+	Soft = 0;
+	Hard = 1;
+	Ultimate = 2;
+	App = 3;
+}
+
+message GetSupportedResetsRequest{
+}
+
+message SupportedResets {
+	message SupportedType{
+		ResetType type = 1;
+		string description = 2;
+	}
+	
+	repeated SupportedType types = 1;
+}
+
+message ResetRequest {	
+	ResetType type = 1;
+	// Source of the request, who is asking for a reset
+	string source = 2;
+	// Reason for the request
+	string reason = 3;
+	// Optional Params associated with the type of request
+	repeated string params = 4;
+}
+
+message SetSSHStateRequest {
+	bool state = 1;
+	// Source of the request, who is asking for a reset
+	string source = 2;
+}

@@ -1,0 +1,77 @@
+
+syntax = "proto3";
+
+//option java_multiple_files = true;
+//option java_package = "io.grpc.examples.helloworld";
+//option java_outer_classname = "HelloWorldProto";
+//option objc_class_prefix = "HLW";
+
+import "igt/core/status.proto";
+import "igt/progressive/generic_progressive_types.proto";
+
+package igt.progressive;
+
+// Generic EGM driven progressive service. Provides access to mystery progressive groups
+// driven by EGM games. 
+service GenericProgressive_EGMAdminSvc {
+	// Requests to register an EGM to participate within the specified groups
+	rpc RegisterEGM (RegisterEGMRequest) returns (RegisterEGMResponse){}
+	// Request to unregister an EGM from particating within the specified groups
+	rpc UnregisterEGM (UnregisterEGMRequest) returns (igt.core.status){}
+	rpc UnregisterEGMs (UnregisterEGMsRequest) returns (igt.core.status){}
+	rpc GetEGMRegisteredGroups (GetEGMRegisteredGroupsRequest) returns (GetEGMRegisteredGroupsResponse){}
+}
+
+message RegisterEGMRequest {
+	message WagerMeter {
+		uint64 starting_value = 1;
+		uint64 rollover_value = 2;
+	}
+	message ForGroup {
+		UniqueGroupId group = 1;
+		WagerMeter meter_info = 2;
+		// In some cases the meters after a recovery is not available immediately
+		// EGM will send them later
+		bool no_meters_available = 3;
+	}
+	string egm_id = 1;
+	repeated ForGroup reg_to = 2;
+	bool was_master_reset = 3;
+	optional string contributor_id = 4;
+}
+
+message RegisterEGMResponse {
+	message AccessToken {
+		UniqueGroupId group = 1;
+		string token = 2;
+	}
+	
+	igt.core.status status = 1;
+	repeated AccessToken token = 2;
+}
+
+message UnregisterEGMRequest {
+	string egm_id = 1;
+	repeated UniqueGroupId from_groups = 2;
+	optional string contributor_id = 3;
+}
+
+message UnregisterEGMsRequest {
+	repeated string egm_id = 1;
+	repeated UniqueGroupId from_groups = 2;
+	optional string contributor_id = 3;
+}
+
+message GetEGMRegisteredGroupsRequest {
+	// EGM Id to retrieve the associated groups for. Leave empty (none set) to retrieve all associations
+	repeated string egm = 1;
+}
+
+message GetEGMRegisteredGroupsResponse {
+	message EGMGroup {
+		string egm_id = 1;
+		repeated UniqueGroupId group = 2;
+		string contributor_id = 3;
+	}
+	repeated EGMGroup egm_registration = 1;
+}

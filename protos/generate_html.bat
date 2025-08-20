@@ -1,0 +1,2 @@
+protoc -I C:\Projects\Thirdparty\protobuf-3.17.2\src -I C:\Projects\MicroProgressiveController\protos --plugin=protoc-gen-doc=C:\Projects\MicroProgressiveController\protos\protoc-gen-doc.exe --doc_out=../Doc --doc_opt=html_api_doc_tmpl,core.html igt/core/*.proto
+protoc -I C:\Projects\Thirdparty\protobuf-3.17.2\src -I C:\Projects\MicroProgressiveController\protos --plugin=protoc-gen-doc=C:\Projects\MicroProgressiveController\protos\protoc-gen-doc.exe --doc_out=../Doc --doc_opt=html_api_doc_tmpl,progressive.html igt/micro_controller/*.proto

@@ -1,0 +1,91 @@
+
+syntax = "proto3";
+
+//option java_multiple_files = true;
+//option java_package = "io.grpc.examples.helloworld";
+//option java_outer_classname = "HelloWorldProto";
+//option objc_class_prefix = "HLW";
+
+import "google/protobuf/timestamp.proto";
+import "google/protobuf/any.proto";
+
+package igt.core;
+
+/**
+ * Certain RPC requests require a longer time to process than normal requests.
+ * In such cases it may be justified to return a pending status on the intiial request
+ * and allow the request to complete asynchronously. To allow a client to observe the
+ * status of such long lived request, this service API allows the client to query, watch
+ * and try to cancel such jobs.
+ * Each long lived request will create and return a JobStatus to the client. Each Job is 
+ * assigned a unique identifier within the service implementing the long lived Job.
+ * Client may then use this ID to query, watch or cancel the long lived Job.
+ */
+service Jobs {
+	// Request for a job status to be returned
+	rpc GetJobStatus (GetJobStatusRequest) returns (JobStatusResponse) {}
+	
+	// Request that a job be cancelled
+	rpc CancelJob (CancelJobRequest) returns (JobStatus) {}
+	
+	// Allows a client to watch the status changes of a specific job	 
+	rpc WatchJobStatus (WatchJobStatusRequest) returns (stream JobStatus) {}
+	
+	/**
+ 	 * Allows a client to watch for jobs being created and destroyed. No other status about 
+	 * a job is streamed here, use the WatchJobStatus for specific job statuses 
+	 */
+	//rpc WatchJobManagement (WatchJobManagementRequest) returns (stream JobStatus) {}
+}
+
+message GetJobStatusRequest {
+	// leave empty to get all jobs
+	string id = 1;
+	string owner_svc = 2;
+}
+
+message CancelJobRequest {
+	string id = 1;
+	string owner_svc = 2;
+}
+
+message WatchJobStatusRequest {
+	// empty id to observe all job created/updated
+	string id = 1;
+	string owner_svc = 2;
+}
+
+// message WatchJobManagementRequest {
+// }
+
+message JobStatus {	
+	enum State {
+		JOB_UNKNOWN = 0;
+		JOB_CREATED = 1;
+		JOB_PENDING = 2;
+		JOB_IN_PROGRESS = 3;
+		JOB_CANCELLING = 4;
+		JOB_COMPLETED = 5;
+		JOB_FAILED = 6;		
+		JOB_CANCELLED = 7;
+	}
+	
+	string id = 1;
+	string client_job_id = 2;
+	State state = 3;
+	string instance_name = 4;
+	string owner_svc = 5;
+	string failure_reason = 6;
+	google.protobuf.Any job_progress_details = 7;
+	google.protobuf.Any job_response = 8;
+	string job_type = 9;
+	google.protobuf.Timestamp start_dt = 10;
+	google.protobuf.Timestamp last_updated_dt = 11;
+}
+
+message JobStatusResponse {
+	bool found = 1;
+	JobStatus status = 2;
+	google.protobuf.Timestamp generated_at = 3;
+	repeated JobStatus job_statuses = 4;
+}

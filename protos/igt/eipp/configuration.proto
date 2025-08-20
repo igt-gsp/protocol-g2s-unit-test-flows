@@ -1,0 +1,277 @@
+// -----------------------------------------------------------------------
+// <copyright file = "config.proto" company = "IGT">
+//     Copyright (c) 2022 IGT.  All rights reserved.
+// </copyright>
+// -----------------------------------------------------------------------
+
+ // # Overview
+ //
+ //  The Local Config service manages configuration of Bank Level progressives.
+ //
+ //  Service API URL: wss://Server:Port/eIPP/v1/Configuration (Note that the URLs are not case sensitive)
+ // 
+ // Jan 01, 2024 - Added Hidden Level Reset support
+ // July 10, 2024 - Added Config Enabled Features to allow EGM to figure out feature support
+
+syntax = "proto3";
+package igt.eipp.config.v1;
+
+import "igt/eipp/common.proto";
+
+
+message eIppProtocol {
+    oneof message_oneof {
+        HostResponseEnvelope host_response = 1;
+        ClientRequestEnvelope client_request = 2;
+    }
+}
+
+// Message envelope from the host (ex: UC)
+message HostResponseEnvelope
+{
+    igt.eipp.common.v1.MessageContext message_context = 1;
+
+   oneof message_oneof {
+      RegisterGroupResponse register_group_response = 2;
+      EnableGroupResponse enable_group_response = 3;
+      GroupLinkResponse group_link_response = 4;
+      ConfigEnableFeaturesResponse enabled_features_response = 5;
+	  GetSupportedGroupsResponse supported_groups_response = 6;
+   }
+}
+
+// Message envelope from the client (ex: EGM)
+message ClientRequestEnvelope
+{
+    igt.eipp.common.v1.MessageContext message_context = 1;
+
+   oneof message_oneof {
+      RegisterGroupRequest register_group_request = 2;
+      EnableGroupRequest enable_group_request = 3;
+      GroupLinkRequest group_link_request = 4;
+      ConfigEnabledFeaturesRequest get_enabled_features = 5;
+	  GetSupportedGroupsRequest supported_groups_request = 6;
+   }
+}
+
+// Request from EGM to register a bank progressive group
+message ConfigEnabledFeaturesRequest
+{
+}
+
+message ConfigEnableFeaturesResponse
+{
+   bool hidden_pots_support = 1;
+   bool progressive_configuration_support = 2;
+}
+
+message RegisterGroupRequest
+{
+   message Group
+   {
+      GroupConfig group_config = 1;
+      string group_schema = 2; // In JSON format
+      repeated Game allowed_games = 3;
+   }
+	
+   repeated Group groups = 1;
+	
+   //string game_set_schema = 2; // IN JSON format
+   
+   // Allows a client to change an existing group to use this new configuration
+   // It is possible EGMs will always send the register group "blindly". If the
+   // the group was updated, and another EGM tries to register with the default
+   // config, the defaults would then override the manul updates
+   bool force_update = 2; // default to false
+}
+
+enum IncrementType
+{
+   WagerBased = 0;
+   EventBased = 1;
+   ProgressiveEventBased = 2;
+}
+
+enum Units
+{
+   Amount = 0;
+   Credits = 1;
+}
+
+// All denoms in specific Group share a pool
+// Separate Groups are created for non-pool-sharing denoms
+message GroupConfig
+{
+   GroupIdentifier group_identifier = 1;
+
+   // Optional friendly name for this group
+   string friendly_name = 2;
+
+   IncrementType increment_type = 3;
+
+   Units units = 4;
+
+   repeated LevelConfig levels = 5;
+   
+   igt.eipp.common.v1.GroupType group_type = 6;
+}
+
+message LevelConfig {
+   // Unique id (one based) of this level within the progressive group
+   int32 level_id = 1;
+   
+   // Friendly name for this level
+   string friendly_name = 2;
+
+   // Seed value for this progressive level in 1/1000th of the base monetary unit (i.e. millicents)
+   int64 reset_amount = 3;
+
+   // The contribution rate for the level, which is a percentage represented 
+   // as an integer in the format XX.YYYY (so 991234 represents 99.1234 %.)
+   int64 contribution_rate = 4;
+
+   int64 max_limit = 5;
+   
+   // A defined sub level used to gather a contribution percentage from this level's contribution_Rate
+   // to be used towards this levels reset value after a hit occurs.
+   oneof hidden_reset {
+      LevelConfig hidden_reset_pot = 6;
+   }
+   
+  message WinLevelConfig {
+      message WinLevel {
+         // The list of win levels
+         // The G2S theme identifier for the game. (e.g. Game020001M3QQ01, SAP ID is M3Q)
+         string theme_id = 1;                                     // String Length 2 - 200
+
+         string paytable_id = 2;     // Max String Length - 16
+         int32 denomination_cents = 3;
+         int32 win_level = 4;
+      }
+         
+      repeated WinLevel win_levels = 1;
+   }
+   
+   oneof win_level {
+      WinLevelConfig win_level_config = 7;
+   }
+}
+
+// A game is an application which can be linked to one or more prizes. Its operation is governed by
+// a math model contained within the game. This identifier uniquely identifies an enabled game
+// on the client.
+message Game {
+
+    message Paytable{
+        // The paytable identifier for the game (8 characters.)
+        string paytable_id = 1;     // Max String Length - 16
+        repeated int32 denomination_cents = 2;
+    }
+
+    // The G2S theme identifier for the game. (e.g. Game020001M3QQ01, SAP ID is M3Q)
+    string theme_id = 1;                                     // String Length 2 - 200
+
+    // The paytable identifier for the game (8 characters.)
+    repeated Paytable paytables = 2;     // Max String Length - 16
+}
+
+message GroupIdentifier
+{
+   string group_code = 1;
+   string authority = 2;
+}
+
+// Response from UC to register a bank progressive group
+message RegisterGroupResponse
+{
+   repeated RegistrationResult result = 1;
+   repeated GroupLinkConfig group_details = 2;
+}
+
+message RegistrationResult
+{
+   Result result = 1;
+   string description = 2; // Required when result = REGISTRATION_FAILED
+}
+
+enum Result
+{
+   SUCCESS = 0; // Accepted. Data doesn't currently exist in the server's data base.
+   ALREADY_EXIST = 1; // Data exists in the server's data base.
+   REGISTRATION_FAILED = 2;
+}
+
+message GroupLinkConfig
+{
+   GroupIdentifier group_identifier = 1;
+   string link_id = 2;
+   bool config_locked = 3; // Whether or not the current group configurations are lockes, and no updates are allowed
+   optional GroupConfig group_details = 4;
+}
+
+message EnableGroupRequest
+{
+   EnableDisable enable_disable = 1;
+   GroupIdentifier group_id = 2;
+}
+
+enum EnableDisable
+{
+   DISBALE = 0;
+   ENABLE = 1;
+}
+
+message EnableGroupResponse
+{
+   GroupIdentifier group_id = 1;
+   GroupStatus group_status = 2;
+}
+
+enum GroupStatus
+{
+   ENABLED = 0;
+   DISABLED = 1;
+   WAITING_ON_GAME_SETS = 2;
+   FAILED = 3;
+}
+
+// When Group Identifiers list is empty then Host returns all available links
+message GroupLinkRequest
+{
+   repeated GroupIdentifier group_identifiers = 1;
+   bool include_details = 2;
+}
+
+message GroupLinkResponse
+{
+   repeated GroupLinkConfig links = 1;
+}
+// Called only after DisableGroupRequest
+message RemoveGroupRequest
+{
+    repeated GroupIdentifier group_ids = 1;
+}
+
+message RemoveGroupResponse
+{
+   igt.eipp.common.v1.Status result = 1;
+}
+
+message GetSupportedGroupsRequest
+{
+	// list of specific groups to query the details for, empty to get all groups
+	repeated GroupIdentifier group_identifiers = 1;
+	bool include_level_details = 2;
+	bool include_allowed_games = 3;
+}
+
+message GetSupportedGroupsResponse
+{
+	message Group
+	{
+		GroupConfig group_config = 1;
+		string group_schema = 2; // In JSON format
+		repeated Game allowed_games = 3;
+	}
+	repeated Group groups = 1;
+}

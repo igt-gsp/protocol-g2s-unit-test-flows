@@ -1,0 +1,49 @@
+syntax = "proto3";
+
+import "igt/core/status.proto";
+import "igt/progressive/generic_progressive_types.proto";
+import "igt/progressive/external_progressive_types.proto";
+
+package igt.progressive.external;
+
+// Generic EGM driven progressive service. Provides access to mystery progressive groups
+// driven by EGM games. 
+service ControllerSvc {
+	// Starts a client stream for game wagers to be streamed
+	// NOTE the server stream side will not send a response per wager request. this is to allow the server 
+	// to fail fast if the wager stream is for an invalid token. Currently ther are limitation to the interceptors in C++
+	// to implement the validation at that level.
+	rpc OnGameWager (stream GameWagerRequest) returns (stream igt.core.status) {}
+	// Called when a gaming device has hit the condition for awarding a progressive level
+	rpc OnGameHit (GameHitRequest) returns (GameHitResponse) {}
+	rpc OnHitPaid (GameHitPaidRequest) returns (GameHitPaidResponse) {}
+}
+
+message GameWagerRequest {	
+	Game game = 1;
+	map<string, int64> affected_wager_meters = 2;
+	ServerType server_type = 3;
+}
+
+message GameHitRequest {
+	string request_id = 1;	
+	igt.progressive.UniqueLevelId level_id = 2;
+	Game game = 3;
+	ServerType server_type = 4;
+}
+
+message GameHitResponse {
+	igt.core.status status = 1;	
+	uint64 amount_won = 2;
+	uint64 hit_id = 3;
+}
+
+message GameHitPaidRequest {
+	uint64 hit_id = 1;
+	uint64 amount_paid = 2;
+	ServerType server_type = 3;
+}
+
+message GameHitPaidResponse {
+	igt.core.status status = 1;
+}

@@ -1,0 +1,76 @@
+
+syntax = "proto3";
+
+package igt.progressive;
+
+// Type defining a unique identifier for mystery progressive group
+message UniqueGroupId {
+	// Unique ID of this mystery progressive group. Must be unique within the provider_id's sets of mystery progressives
+	string group_id = 1;
+	// Provider id of the provider defining this progressive group. The uniqueness of a mystery progressive group is the 
+	// combination of the group_id and provider_id
+	string provider_id = 2;
+}
+
+message UniqueLevelId {
+	UniqueGroupId group_id = 1;
+	string level_id = 2;
+	bool is_hidden = 3;
+}
+
+message GroupInfo {
+	// Unique group identifier to create
+	UniqueGroupId group_id = 1;
+	// Friendly name for this mystery progressive group
+	string friendly_name = 2;
+	GroupType group_type = 3;
+}
+
+message GroupState {
+	UniqueGroupId group_id = 1;
+	bool is_active = 2;
+}
+
+// Information about a specific level within a mystery progressive group
+message LevelInfo {
+	// Unique id of this level within the mystery progressive group
+	string id = 1;
+	// Friendly name for this level
+	string friendly_name = 2;
+	// Seed value for this mystery progressive level in 1/1000th of the base monetary unit (i.e. millicents)
+	uint64 seed = 3;
+	// Contribution percentage in 1/100 of a percentage (i.e. 0.01% is 1)
+	uint64 contribution = 4;
+	uint64 max = 5;
+	uint32 associated_pot_id = 6;
+	uint64 amount = 7;
+	// Number of decimal precision (divisior). i.e. 
+	//    a contribution of 0.01% -> 1 -> precision/divisor 100
+	//    a contribution of 0.0001% -> 1 -> precision/divisor 10000
+	uint64 contribution_divisor = 8;	
+	optional LevelInfo reset_pot = 9;
+	message WinLevel {
+	   string theme_id = 1;
+	   string paytable_id = 2;
+	   int32 denomination_cents = 3;
+	   int32 win_level = 4;
+   }
+    repeated WinLevel win_levels = 10;
+}
+
+// Type of controller associated group (aka WAP link Id)
+enum GroupType {
+    eANY = 0;
+    eWAP = 1;
+    eSITE = 2;
+    eBANK = 3;
+    eSPC = 4;
+}
+
+enum ServerType {
+	bank = 0;
+	wap = 1;
+	site = 2;
+	spc = 3;
+	mystery = 4;
+}

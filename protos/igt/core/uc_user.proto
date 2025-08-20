@@ -1,0 +1,48 @@
+
+syntax = "proto3";
+
+import "igt/core/status.proto";
+import "google/protobuf/timestamp.proto";
+import "google/protobuf/empty.proto";
+
+package igt.core;
+
+
+message Credentials {
+	string user_name = 1;
+	string hashed_password = 2 ;
+}
+
+
+message Seed {
+	int64 seed = 1;
+}
+
+message UserEntity {
+
+	int64 id = 1;
+	string userName = 2;
+	string password = 3;
+    string displayName =4;
+	google.protobuf.Timestamp dateCreated = 5;
+	google.protobuf.Timestamp dateModified = 6;
+	google.protobuf.Timestamp dateLastLogin = 7;
+	bool isAdmin = 8;
+	bool isDefault =9;
+}
+
+
+message UserRequest{
+	UserEntity currentUser = 1;
+	UserEntity userToUpdate	= 2;
+}
+
+
+message UserList {
+	repeated UserEntity user = 1;
+}
+
+message Result
+{
+	bool success =1;
+}
